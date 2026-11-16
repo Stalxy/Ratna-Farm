@@ -1,10 +1,15 @@
+import { Link, useNavigate } from 'react-router-dom'
 import { ArrowRight, ShoppingBag, Ruler, CircleCheck, Package, Flame, Snowflake } from 'lucide-react'
+import { useKeranjang } from '../../context/KeranjangContext'
+import { cariProduk } from '../../data/produk'
 import nilaSegar from '../../assets/produk/produk-nila-segar.jpg'
 import marinasiOriginal from '../../assets/produk/produk-marinasi-original.jpg'
 import marinasiPedas from '../../assets/produk/produk-marinasi-pedas.jpg'
 
+// slug menghubungkan kartu ini dengan produk di data/produk.js
 const produk = [
   {
+    slug: 'nila-merah-fresh',
     image: nilaSegar,
     bestSeller: true,
     title: 'Ikan Nila Merah Fresh (Hidup / Bersih)',
@@ -15,6 +20,7 @@ const produk = [
     ],
   },
   {
+    slug: 'nila-marinasi-original',
     image: marinasiOriginal,
     title: 'Nila Marinasi Bumbu Original',
     desc: 'Olahan praktis siap saji dengan rendaman bumbu kuning rempah Nusantara alami. Tanpa bahan pengawet sintetik.',
@@ -24,6 +30,7 @@ const produk = [
     ],
   },
   {
+    slug: 'nila-marinasi-pedas-gurih',
     image: marinasiPedas,
     title: 'Nila Marinasi Pedas Gurih',
     desc: 'Racikan cabai segar terpilih dan rempah harum yang meresap sempurna hingga ke serat daging ikan terdalam.',
@@ -34,7 +41,24 @@ const produk = [
   },
 ]
 
-function KartuProduk({ image, bestSeller, title, desc, fitur }) {
+function KartuProduk({ slug, image, bestSeller, title, desc, fitur }) {
+  const navigate = useNavigate()
+  const { tambah } = useKeranjang()
+
+  function beli() {
+    const data = cariProduk(slug)
+
+    // Produk yang punya halaman Detail: pilih berat dan layanan di sana dulu
+    if (data.detail) {
+      navigate(`/produk/${slug}`)
+      return
+    }
+
+    // Produk lain: masukkan 1 unit ke keranjang, lalu langsung ke checkout
+    tambah({ id: slug, slug, varian: data.varianKeranjang, hargaPerKg: data.harga, kg: 1 })
+    navigate('/checkout')
+  }
+
   return (
     <article className="flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm">
       <div className="relative">
@@ -65,7 +89,11 @@ function KartuProduk({ image, bestSeller, title, desc, fitur }) {
         </ul>
 
         <div className="mt-auto border-t border-zumthor pt-4">
-          <button className="mx-auto mt-4 flex items-center gap-2 rounded-lg bg-zodiac px-6 py-2 font-jakarta text-xs font-bold text-white">
+          <button
+            type="button"
+            onClick={beli}
+            className="mx-auto mt-4 flex items-center gap-2 rounded-lg bg-zodiac px-6 py-2 font-jakarta text-xs font-bold text-white hover:brightness-125"
+          >
             <ShoppingBag size={14} />
             Beli
           </button>
@@ -93,18 +121,18 @@ export default function ProdukPilihan() {
             </p>
           </div>
 
-          <a
-            href="#"
+          <Link
+            to="/produk"
             className="flex items-center gap-2 font-jakarta text-sm font-semibold text-zodiac hover:underline"
           >
             Daftar Produk Lengkap
             <ArrowRight size={16} />
-          </a>
+          </Link>
         </div>
 
         <div className="mt-8 grid gap-6 md:grid-cols-3">
           {produk.map((p) => (
-            <KartuProduk key={p.title} {...p} />
+            <KartuProduk key={p.slug} {...p} />
           ))}
         </div>
       </div>

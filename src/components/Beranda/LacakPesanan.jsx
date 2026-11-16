@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { ScanSearch } from 'lucide-react'
 
 export default function LacakPesanan() {
@@ -17,9 +18,12 @@ export default function LacakPesanan() {
           </div>
         </div>
 
-        <button className="shrink-0 rounded-lg bg-zodiac px-5 py-2.5 font-jakarta text-xs font-bold text-white hover:brightness-125">
+        <Link
+          to="/lacak-pesanan"
+          className="shrink-0 rounded-lg bg-zodiac px-5 py-2.5 text-center font-jakarta text-xs font-bold text-white hover:brightness-125"
+        >
           Lacak Sekarang
-        </button>
+        </Link>
       </div>
     </section>
   )

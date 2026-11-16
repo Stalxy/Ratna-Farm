@@ -5,8 +5,13 @@ import Footer from './components/Footer'
 import ChatCS from './components/ChatCS'
 import Beranda from './pages/Beranda'
 import TentangBioflok from './pages/TentangBioflok'
+import Kemitraan from './pages/Kemitraan'
+import Produk from './pages/Produk'
+import DetailProduk from './pages/DetailProduk'
+import Keranjang from './pages/Keranjang'
+import Checkout from './pages/Checkout'
+import LacakPesanan from './pages/LacakPesanan'
 
-// Setiap pindah halaman, otomatis kembali ke paling atas.
 function ScrollToTop() {
   const { pathname } = useLocation()
   useEffect(() => {
@@ -21,10 +26,16 @@ export default function App() {
       <ScrollToTop />
       <Navbar />
       <main>
-        {/* Hanya bagian ini yang berganti sesuai alamat (URL) di browser */}
         <Routes>
           <Route path="/" element={<Beranda />} />
           <Route path="/tentang-bioflok" element={<TentangBioflok />} />
+          <Route path="/kemitraan" element={<Kemitraan />} />
+          <Route path="/produk" element={<Produk />} />
+          <Route path="/produk/:slug" element={<DetailProduk />} />
+          <Route path="/keranjang" element={<Keranjang />} />
+          <Route path="/checkout" element={<Checkout />} />
+          <Route path="/lacak-pesanan" element={<LacakPesanan />} />
+          {/* Menyusul: /riwayat */}
         </Routes>
       </main>
       <Footer />

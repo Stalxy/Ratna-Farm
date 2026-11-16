@@ -37,7 +37,6 @@ const bawah = [
   },
 ]
 
-// Satu kartu putih. Warna kicker bisa diganti lewat props (default teal).
 function Kartu({ icon: Icon, kicker, kickerClass = 'text-pelorous', title, desc, besar }) {
   return (
     <div className={`rounded-2xl bg-white shadow-sm ${besar ? 'p-7' : 'p-5'}`}>

@@ -1,0 +1,116 @@
+import { daftarProduk } from './produk'
+import { ONGKIR_ANTAR } from './pembayaran'
+import { WA_LINK, WA_TAMPIL } from './kontak'
+import { rupiah } from '../utils/format'
+
+export const menuBot = [
+  { no: 1, label: 'Produk & Harga', emoji: '🐟' },
+  { no: 2, label: 'Cara Pesan & Pembayaran', emoji: '🧾' },
+  { no: 3, label: 'Pengiriman & Jadwal Panen', emoji: '🚚' },
+  { no: 4, label: 'Lacak Pesanan', emoji: '📦' },
+  { no: 5, label: 'Kemitraan & Grosir', emoji: '🤝' },
+  { no: 6, label: 'Tentang Sistem Bioflok', emoji: '🌊' },
+  { no: 7, label: 'Hubungi Admin via WhatsApp', emoji: '💬' },
+]
+
+const BALAS_MENU = '\n\nBalas "menu" untuk melihat daftar menu lagi.'
+
+// Pesan pertama saat panel dibuka
+export const pesanAwal = {
+  teks: 'Halo! 👋 Selamat datang di Ratna Farm. Saya asisten otomatis.\n\nBalas dengan angka (atau ketuk menu) kapan saja untuk mendapatkan informasi:',
+  menu: true,
+}
+
+// Jawaban untuk tiap nomor menu. Dibuat lewat fungsi supaya data produk dan
+// ongkir selalu mengikuti file data yang sebenarnya.
+function jawaban(no) {
+  switch (no) {
+    case 1: {
+      const daftar = daftarProduk
+        .map((p) =>
+          p.status === 'tersedia'
+            ? `• ${p.nama}: ${rupiah(p.harga)} ${p.satuan}`
+            : `• ${p.nama}: stok sedang habis`,
+        )
+        .join('\n')
+      return {
+        teks: `Produk Ratna Farm saat ini:\n\n${daftar}${BALAS_MENU}`,
+        tautan: [{ label: 'Buka Katalog Produk', to: '/produk' }],
+      }
+    }
+    case 2:
+      return {
+        teks: `Cara memesan:\n1. Pilih produk di katalog, tentukan berat dan layanan, lalu tambahkan ke keranjang.\n2. Isi data penerima di halaman checkout (tanpa registrasi akun).\n3. Pilih pembayaran: QRIS (otomatis), Transfer Bank (verifikasi manual), atau Bayar di Tempat (tunai / EDC, khusus ambil sendiri di kolam).${BALAS_MENU}`,
+        tautan: [{ label: 'Mulai Pesan', to: '/produk' }],
+      }
+    case 3:
+      return {
+        teks: `Pengiriman & jadwal panen:\n• Diantar: ongkos kirim ${rupiah(ONGKIR_ANTAR)}, estimasi tiba 60 - 90 menit, memakai wadah beroksigen & es.\n• Ambil sendiri di kolam: gratis (Sentra Agribisnis Terpadu).\n• Jadwal panen: Pagi 07:00 - 09:00 WIB dan Siang 14:00 - 16:00 WIB.${BALAS_MENU}`,
+      }
+    case 4:
+      return {
+        teks: `Untuk melacak pesanan, masukkan kode pesanan Anda (contoh: #RF-88921) di halaman Lacak Pesanan. Anda bisa melihat status persiapan panen, penimbangan, dan kurir berpendingin.${BALAS_MENU}`,
+        tautan: [{ label: 'Buka Lacak Pesanan', to: '/lacak-pesanan' }],
+      }
+    case 5:
+      return {
+        teks: `Kemitraan & grosir untuk restoran, katering, dan agen:\n• Harga khusus grosir (skema B2B untuk pemesanan rutin atau di atas 100 KG)\n• Kontrak pasokan terjamin\n• Pengiriman tepat waktu\n• MOQ fleksibel mulai 25 KG / kirim${BALAS_MENU}`,
+        tautan: [{ label: 'Lihat Peluang Kemitraan', to: '/kemitraan' }],
+      }
+    case 6:
+      return {
+        teks: `Ikan nila Ratna Farm dibudidayakan di 7 kolam bioflok terpal bundar dengan aerasi mikro 24/7 dan probiotik alami. Tanpa dasar lumpur, sehingga daging tebal, gurih, dan bebas bau tanah. Panen dilakukan rutin setiap minggu.${BALAS_MENU}`,
+        tautan: [{ label: 'Pelajari Sistem Bioflok', to: '/tentang-bioflok' }],
+      }
+    default:
+      return {
+        teks: `Tim kami siap membantu langsung lewat WhatsApp di nomor ${WA_TAMPIL}.${BALAS_MENU}`,
+        tautan: [
+          {
+            label: 'Chat Admin via WhatsApp',
+            href: `${WA_LINK}?text=${encodeURIComponent('Halo Ratna Farm, saya ingin bertanya.')}`,
+          },
+        ],
+      }
+  }
+}
+
+// Kata kunci per menu. Urutannya penting: yang lebih khusus ditaruh di atas
+// (mis. "lacak pesanan" harus ke menu 4, bukan menu 2 karena ada kata "pesan").
+const kataKunci = [
+  [4, ['lacak', 'status', 'resi', 'kode pesanan']],
+  [7, ['admin', 'whatsapp', 'wa', 'cs', 'operator', 'manusia']],
+  [5, ['mitra', 'kemitraan', 'grosir', 'resto', 'katering', 'agen']],
+  [3, ['kirim', 'pengiriman', 'antar', 'ongkir', 'jadwal', 'panen', 'ambil']],
+  [2, ['bayar', 'pembayaran', 'pesan', 'qris', 'transfer', 'checkout', 'beli']],
+  [1, ['produk', 'harga', 'nila', 'ikan', 'marinasi', 'katalog']],
+  [6, ['bioflok', 'kolam', 'tentang', 'bau']],
+]
+const salam = ['halo', 'hai', 'hi', 'hello', 'menu', 'mulai', 'selamat', 'p']
+
+// Kata pendek (maks. 3 huruf) harus cocok sebagai kata utuh, supaya "wa"
+// tidak ikut cocok di dalam kata seperti "kawan".
+function cocok(teks, kata) {
+  if (kata.length <= 3) return teks.split(/[^a-z0-9]+/).includes(kata)
+  return teks.includes(kata)
+}
+
+// Menerima teks dari pengguna, mengembalikan isi pesan balasan bot.
+// Nanti, kalau bot dihubungkan ke backend, cukup fungsi ini yang diganti.
+export function balasBot(masukan) {
+  const teks = masukan.toLowerCase().trim()
+
+  const angka = teks.match(/^([1-7])[.)]?$/)
+  if (angka) return jawaban(Number(angka[1]))
+
+  for (const [no, kata] of kataKunci) {
+    if (kata.some((k) => cocok(teks, k))) return jawaban(no)
+  }
+
+  if (salam.some((k) => cocok(teks, k))) return pesanAwal
+
+  return {
+    teks: 'Maaf, saya sistem otomatis dan belum mengerti balasan Anda.\n\nBalas dengan angka (atau ketuk menu) kapan saja untuk mendapatkan informasi:',
+    menu: true,
+  }
+}

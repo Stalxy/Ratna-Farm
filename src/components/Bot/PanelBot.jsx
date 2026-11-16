@@ -1,0 +1,210 @@
+import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { ArrowLeft, Paperclip } from 'lucide-react'
+import logo from '../../assets/logo.png'
+import { menuBot, pesanAwal, balasBot } from '../../data/bot'
+
+// Penghitung untuk memberi nomor unik pada tiap pesan (dipakai sebagai key)
+let urut = 0
+const buatPesan = (dari, isi) => ({ id: ++urut, dari, ...isi })
+
+function Avatar() {
+  return (
+    <img
+      src={logo}
+      alt=""
+      className="h-7 w-7 shrink-0 rounded-full bg-white object-contain p-0.5 shadow"
+    />
+  )
+}
+
+// Bubble pesan bot (putih, di kiri). Bisa berisi daftar menu dan tombol tautan.
+function GelembungBot({ pesan, onMenu, onTutup }) {
+  return (
+    <div className="flex items-start gap-2">
+      <Avatar />
+      <div className="max-w-[85%] rounded-2xl rounded-tl-sm bg-white px-3.5 py-3 shadow-sm">
+        <p className="whitespace-pre-line font-inter text-[12px] leading-relaxed text-zodiac">
+          {pesan.teks}
+        </p>
+
+        {pesan.menu && (
+          <ol className="mt-3 space-y-0.5">
+            {menuBot.map((m) => (
+              <li key={m.no}>
+                <button
+                  onClick={() => onMenu(m.no)}
+                  className="w-full rounded-lg px-2 py-1 text-left font-inter text-[12px] text-zodiac hover:bg-zumthor"
+                >
+                  {m.no}. {m.label} {m.emoji}
+                </button>
+              </li>
+            ))}
+          </ol>
+        )}
+
+        {pesan.tautan && (
+          <div className="mt-3 flex flex-wrap gap-2">
+            {pesan.tautan.map((t) =>
+              t.to ? (
+                <Link
+                  key={t.label}
+                  to={t.to}
+                  onClick={onTutup}
+                  className="rounded-lg bg-zodiac px-3 py-1.5 font-jakarta text-[11px] font-bold text-white hover:brightness-125"
+                >
+                  {t.label}
+                </Link>
+              ) : (
+                <a
+                  key={t.label}
+                  href={t.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="rounded-lg bg-chateau px-3 py-1.5 font-jakarta text-[11px] font-bold text-white hover:brightness-110"
+                >
+                  {t.label}
+                </a>
+              ),
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+// Bubble pesan pengguna (hijau lembut, di kanan)
+function GelembungUser({ pesan }) {
+  return (
+    <div className="flex justify-end">
+      <p className="max-w-[80%] rounded-2xl rounded-tr-sm bg-chateau/25 px-3.5 py-2 font-inter text-[12px] text-zodiac shadow-sm">
+        {pesan.teks}
+      </p>
+    </div>
+  )
+}
+
+// Tiga titik "sedang mengetik"
+function Mengetik() {
+  return (
+    <div className="flex items-start gap-2">
+      <Avatar />
+      <div className="flex gap-1 rounded-2xl rounded-tl-sm bg-white px-4 py-3 shadow-sm">
+        {[0, 1, 2].map((i) => (
+          <span
+            key={i}
+            className="h-1.5 w-1.5 animate-bounce rounded-full bg-mako/50"
+            style={{ animationDelay: `${i * 150}ms` }}
+          />
+        ))}
+      </div>
+    </div>
+  )
+}
+
+export default function PanelBot({ buka, onTutup }) {
+  const [pesan, setPesan] = useState(() => [buatPesan('bot', pesanAwal)])
+  const [teks, setTeks] = useState('')
+  const [mengetik, setMengetik] = useState(false)
+  const daftarRef = useRef(null)
+  const timer = useRef(null)
+
+  // Bersihkan timer kalau komponen dilepas
+  useEffect(() => () => clearTimeout(timer.current), [])
+
+  // Setiap ada pesan baru (atau panel dibuka), gulir ke pesan paling bawah.
+  // requestAnimationFrame: menunggu tampilan selesai tersusun dulu,
+  // supaya tinggi daftar sudah dihitung dengan benar sebelum digulir.
+  useEffect(() => {
+    const el = daftarRef.current
+    if (!el) return
+    const id = requestAnimationFrame(() => {
+      el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
+    })
+    return () => cancelAnimationFrame(id)
+  }, [pesan, mengetik, buka])
+
+  function kirim(isi) {
+    const bersih = isi.trim()
+    if (!bersih || mengetik) return
+    setPesan((lama) => [...lama, buatPesan('user', { teks: bersih })])
+    setTeks('')
+    setMengetik(true)
+    // Jeda singkat supaya terasa seperti bot sedang mengetik
+    timer.current = setTimeout(() => {
+      setPesan((lama) => [...lama, buatPesan('bot', balasBot(bersih))])
+      setMengetik(false)
+    }, 600)
+  }
+
+  function submit(e) {
+    e.preventDefault()
+    kirim(teks)
+  }
+
+  return (
+    // zIndex 55: di atas Navbar (50), di bawah pop-up pembayaran (60).
+    // Tinggi dibatasi 160px dari tinggi layar: 88px ruang tombol di bawah
+    // dan 72px ruang Navbar di atas, supaya panel tidak pernah tertutup Navbar.
+    <div
+      style={{
+        position: 'fixed',
+        right: 24,
+        bottom: 88,
+        zIndex: 55,
+        width: 'min(360px, calc(100vw - 48px))',
+        height: 'min(560px, calc(100dvh - 160px))',
+        display: buka ? 'flex' : 'none',
+        flexDirection: 'column',
+      }}
+      className="overflow-hidden rounded-3xl bg-white shadow-2xl"
+    >
+      {/* Header */}
+      <div className="flex shrink-0 items-center gap-3 bg-zodiac px-4 py-3 text-white">
+        <button aria-label="Tutup chat" onClick={onTutup} className="hover:opacity-80">
+          <ArrowLeft size={20} />
+        </button>
+        <Avatar />
+        <p className="font-jakarta text-sm font-bold">Ratna Farm</p>
+      </div>
+
+      {/* Area chat dengan latar titik-titik halus */}
+      <div
+        className="bg-zumthor/60"
+        style={{
+          flex: 1,
+          minHeight: 0,
+          display: 'flex',
+          flexDirection: 'column',
+          backgroundImage: 'radial-gradient(rgba(16,45,90,0.07) 1px, transparent 1px)',
+          backgroundSize: '14px 14px',
+        }}
+      >
+        <div ref={daftarRef} className="flex-1 space-y-3 overflow-y-auto p-4" style={{ minHeight: 0 }}>
+          {pesan.map((p) =>
+            p.dari === 'bot' ? (
+              <GelembungBot key={p.id} pesan={p} onMenu={(no) => kirim(String(no))} onTutup={onTutup} />
+            ) : (
+              <GelembungUser key={p.id} pesan={p} />
+            ),
+          )}
+          {mengetik && <Mengetik />}
+        </div>
+
+        {/* Kolom ketik */}
+        <form onSubmit={submit} className="shrink-0 p-3">
+          <div className="flex items-center gap-2 rounded-full bg-white px-4 py-2.5 shadow-md ring-1 ring-zumthor">
+            <input
+              value={teks}
+              onChange={(e) => setTeks(e.target.value)}
+              placeholder="Ketik pesan Anda di sini"
+              className="min-w-0 flex-1 bg-transparent font-inter text-xs text-zodiac outline-none placeholder:text-mako/60"
+            />
+            <Paperclip size={16} className="shrink-0 text-mako" />
+          </div>
+        </form>
+      </div>
+    </div>
+  )
+}

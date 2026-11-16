@@ -1,8 +1,6 @@
 import { Globe, Mail, MapPin, MessageCircle } from 'lucide-react'
 import logo from '../assets/logo.png'
 
-// Ikon merek (Instagram, TikTok) tidak ada di lucide-react versi terbaru,
-// jadi dibuat sebagai SVG sederhana. currentColor = ikut warna teks induknya.
 function InstagramIcon({ size = 16 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

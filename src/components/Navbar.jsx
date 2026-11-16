@@ -1,15 +1,16 @@
 import { useState } from 'react'
-import { Link, NavLink } from 'react-router-dom'
-import { ShoppingCart, User, Menu, X } from 'lucide-react'
+import { Link, useLocation } from 'react-router-dom'
+import { ShoppingCart, Menu, X } from 'lucide-react'
 import logo from '../assets/logo.png'
+import MenuAkun from './MenuAkun'
 
-// anchor: true = menu yang halamannya belum dibuat, sementara meluncur
-// ke bagian di Beranda. Nanti diganti jadi halaman sendiri.
+// cocok: daftar awalan alamat yang membuat menu ini menyala.
+// Menu Produk juga menyala di halaman keranjang, checkout, dan lacak pesanan.
 const menus = [
   { label: 'Beranda', to: '/' },
   { label: 'Tentang Bioflok', to: '/tentang-bioflok' },
-  { label: 'Produk', to: '/#produk', anchor: true },
-  { label: 'Kemitraan', to: '/#kemitraan', anchor: true },
+  { label: 'Produk', to: '/produk', cocok: ['/produk', '/keranjang', '/checkout', '/lacak-pesanan'] },
+  { label: 'Kemitraan', to: '/kemitraan' },
 ]
 
 function linkClass(isActive, mobile) {
@@ -19,24 +20,16 @@ function linkClass(isActive, mobile) {
 }
 
 function MenuLink({ menu, mobile, onClick }) {
-  if (menu.anchor) {
-    return (
-      <a href={menu.to} onClick={onClick} className={linkClass(false, mobile)}>
-        {menu.label}
-      </a>
-    )
-  }
-  // NavLink otomatis tahu apakah halamannya sedang dibuka (isActive).
-  // "end" pada Beranda supaya "/" tidak ikut aktif di halaman lain.
+  const { pathname } = useLocation()
+  const awalan = menu.cocok ?? [menu.to]
+  // Beranda hanya menyala di "/" persis, menu lain menyala kalau alamat diawali awalannya
+  const isActive =
+    menu.to === '/' ? pathname === '/' : awalan.some((a) => pathname.startsWith(a))
+
   return (
-    <NavLink
-      to={menu.to}
-      end={menu.to === '/'}
-      onClick={onClick}
-      className={({ isActive }) => linkClass(isActive, mobile)}
-    >
+    <Link to={menu.to} onClick={onClick} className={linkClass(isActive, mobile)}>
       {menu.label}
-    </NavLink>
+    </Link>
   )
 }
 
@@ -65,16 +58,16 @@ export default function Navbar() {
         </ul>
 
         <div className="flex items-center gap-2">
-          <button className="flex items-center gap-2 rounded-lg bg-zodiac px-3 py-2 font-jakarta text-sm font-semibold text-white">
+          <Link
+            to="/keranjang"
+            className="flex items-center gap-2 rounded-lg bg-zodiac px-3 py-2 font-jakarta text-sm font-semibold text-white"
+          >
             <ShoppingCart size={16} />
             <span className="hidden sm:inline">Keranjang Ikan</span>
-          </button>
-          <button
-            aria-label="Akun"
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-zodiac text-white"
-          >
-            <User size={16} />
-          </button>
+          </Link>
+
+          <MenuAkun />
+
           <button
             aria-label="Buka menu"
             onClick={() => setOpen(!open)}

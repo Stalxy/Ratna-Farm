@@ -56,7 +56,6 @@ export default function Perbandingan() {
         </div>
 
         <div className="mt-10 grid gap-6 lg:grid-cols-2 lg:gap-8">
-          {/* Kartu kiri: metode tradisional */}
           <div className="rounded-2xl bg-white p-6 shadow-sm">
             <p className="font-jakarta text-[10px] font-bold uppercase tracking-wide text-mako">
               Metode Tradisional
@@ -84,7 +83,6 @@ export default function Perbandingan() {
             </ul>
           </div>
 
-          {/* Kartu kanan: bioflok */}
           <div className="rounded-2xl bg-zodiac p-6 shadow-xl">
             <p className="font-jakarta text-[10px] font-bold uppercase tracking-wide text-white">
               Teknologi Akuakultur Presisi

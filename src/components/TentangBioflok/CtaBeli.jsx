@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { Truck, ShoppingBag, ArrowRight } from 'lucide-react'
 
 export default function CtaBeli() {
@@ -18,14 +19,14 @@ export default function CtaBeli() {
           </p>
         </div>
 
-        <a
-          href="/#produk"
+        <Link
+          to="/produk"
           className="flex w-fit shrink-0 items-center gap-2 rounded-lg bg-pelorous px-5 py-3 font-jakarta text-sm font-bold text-white hover:brightness-110"
         >
           <ShoppingBag size={16} />
           Beli Sekarang
           <ArrowRight size={14} />
-        </a>
+        </Link>
       </div>
     </section>
   )
