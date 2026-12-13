@@ -28,6 +28,11 @@ export function PesananProvider({ children }) {
     setBaru((lama) => [pesanan, ...lama])
   }
 
+  // Mengubah sebagian isi pesanan, mis. status bayar setelah Midtrans memberi kabar.
+  function perbaruiPesanan(kode, perubahan) {
+    setBaru((lama) => lama.map((p) => (p.kode === kode ? { ...p, ...perubahan } : p)))
+  }
+
   // Terima "#rf-88921", "RF-88921", dsb.
   function cariPesanan(kode) {
     const bersih = kode.trim().replace('#', '').toUpperCase()
@@ -35,7 +40,7 @@ export function PesananProvider({ children }) {
   }
 
   return (
-    <PesananContext.Provider value={{ semua, tambahPesanan, cariPesanan }}>
+    <PesananContext.Provider value={{ semua, tambahPesanan, perbaruiPesanan, cariPesanan }}>
       {children}
     </PesananContext.Provider>
   )

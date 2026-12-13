@@ -57,33 +57,7 @@ export const daftarProduk = [
         { kg: 100, harga: 3000000 },
       ],
       populer: 5,
-      layananAwal: 'bersih',
-      layanan: [
-        {
-          id: 'hidup',
-          judul: 'Ikan Utuh Hidup',
-          teks: 'Pengiriman kontong beroksigen murni armada khusus (Radius < 25km).',
-          tambahan: 0,
-          label: 'Gratis',
-          varian: 'Utuh Segar Direct Kolam',
-        },
-        {
-          id: 'bersih',
-          judul: 'Bersih Sisik, Insang & Isi Perut',
-          teks: 'Dicuci air mengalir steril ozonisasi, siap langsung masak freezer/bumbu.',
-          tambahan: 0,
-          label: 'Gratis',
-          varian: 'Bersih Sisik, Insang & Isi Perut',
-        },
-        {
-          id: 'fillet',
-          judul: 'Fillet Bersih / Belah Bakar Praktis',
-          teks: 'Dipotong kupu-kupu belah punggung untuk grill/ikan bakar restoran.',
-          tambahan: 3000, // tambahan biaya per kg
-          label: '+Rp 3.000 / kg',
-          varian: 'Fillet Bersih / Belah Bakar',
-        },
-      ],
+      varian: 'Ikan Segar (Utuh / Bersih)',
     },
   },
   {

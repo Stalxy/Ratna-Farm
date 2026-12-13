@@ -1,8 +1,5 @@
-export const ONGKIR_ANTAR = 15000
-
-export const BANK = [
-  { kode: 'BCA', nama: 'BCA Utama', rekening: '7780-192-881', an: 'Ratna Farm' },
-  { kode: 'MDR', nama: 'Mandiri', rekening: '156-00-1829401-2', an: 'Ratna Farm' },
-]
-
 export const QRIS = { merchant: 'PT Ratna Farm Nusantara', nmid: 'ID1020362395921' }
+
+// true = hasil pembayaran QRIS bisa dipilih manual di pop-up (untuk demo).
+// Ubah ke false setelah terhubung ke Midtrans.
+export const SIMULASI_PEMBAYARAN = true

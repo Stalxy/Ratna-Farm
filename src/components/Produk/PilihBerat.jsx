@@ -45,10 +45,6 @@ export default function PilihBerat({ eceran, grosir, populer, dipilih, onPilih }
     <div className="rounded-2xl bg-white p-5 shadow-sm">
       <div className="flex items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 font-jakarta text-sm font-bold text-zodiac">
-          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-zodiac text-[10px] text-white">
-            1
-          </span>
-          Pilihan Berat Total
         </h2>
         <span className="font-inter text-[10px] font-semibold text-pelorous">
           Perhitungan Otomatis Sesuai Timbangan

@@ -1,39 +1,10 @@
 import { useState } from 'react'
-import {
-  Copy, Check, Info, QrCode, Landmark, Banknote,
-  MessageCircle, ArrowRight, Lock, ShieldCheck, Scale,
-} from 'lucide-react'
+import { Copy, Check, Info, QrCode, ShoppingBag, ArrowRight, Lock, ShieldCheck, Scale } from 'lucide-react'
 import { cariProduk } from '../../data/produk'
-import { BANK } from '../../data/pembayaran'
 import { rupiah } from '../../utils/format'
 
-const metodeBayarList = [
-  {
-    id: 'qris',
-    judul: 'QRIS / Instant Payment',
-    badge: 'Otomatis 1 Menit',
-    badgeKelas: 'bg-chateau text-white',
-    teks: 'BCA, Mandiri, GoPay, OVO, ShopeePay',
-    icon: QrCode,
-  },
-  {
-    id: 'transfer',
-    judul: 'Transfer Rekening Bank',
-    badge: 'Manual Verif',
-    badgeKelas: 'bg-zumthor text-zodiac',
-    teks: `BCA ${BANK[0].rekening} a/n Ratna Farm`,
-    icon: Landmark,
-  },
-  {
-    id: 'tunai',
-    judul: 'Bayar di Tempat (Tunai / EDC)',
-    teks: 'Khusus ambil ke kolam',
-    icon: Banknote,
-  },
-]
-
 export default function RingkasanPesanan({
-  kode, items, kgTotal, subtotal, ongkir, total, bayar, onBayar, bolehTunai,
+  kode, items, kgTotal, subtotal, ongkir, ketOngkir, total, sedangBuat,
 }) {
   const [tersalin, setTersalin] = useState(false)
 
@@ -88,18 +59,25 @@ export default function RingkasanPesanan({
           <dt>Subtotal Produk ({kgTotal.toFixed(1)} KG)</dt>
           <dd className="font-jakarta font-bold text-zodiac">{rupiah(subtotal)}</dd>
         </div>
-        <div className="flex justify-between">
-          <dt className="flex items-center gap-1">
-            Ongkos Kirim <Info size={11} className="text-pelorous" />
-          </dt>
-          <dd className="font-jakarta font-bold text-zodiac">{rupiah(ongkir)}</dd>
+        <div>
+          <div className="flex justify-between">
+            <dt className="flex items-center gap-1">
+              Ongkos Kirim <Info size={11} className="text-pelorous" />
+            </dt>
+            <dd className="font-jakarta font-bold text-zodiac">
+              {ongkir === null ? '-' : rupiah(ongkir)}
+            </dd>
+          </div>
+          <p className="mt-0.5 text-[9px] text-mako">{ketOngkir}</p>
         </div>
         <div className="flex items-end justify-between border-t border-white pt-2">
           <div>
             <dt className="font-jakarta text-[8px] font-bold uppercase text-mako">Total Tagihan Akhir</dt>
             <dd className="font-jakarta text-2xl font-extrabold text-zodiac">{rupiah(total)}</dd>
           </div>
-          <span className="text-[8px]">Sudah Termasuk PPN</span>
+          <span className="text-right text-[8px]">
+            {ongkir === null ? 'Belum termasuk ongkir' : 'Sudah Termasuk PPN'}
+          </span>
         </div>
       </dl>
 
@@ -107,56 +85,34 @@ export default function RingkasanPesanan({
         <span className="rounded-full bg-zodiac px-2 py-0.5 text-[8px] font-bold uppercase text-white">
           Langkah 3
         </span>
-        Pilih Metode Pembayaran:
+        Metode Pembayaran:
       </p>
 
-      <div className="mt-3 space-y-2">
-        {metodeBayarList.map((m) => {
-          const nonaktif = m.id === 'tunai' && !bolehTunai
-          const aktif = bayar === m.id
-          return (
-            <label
-              key={m.id}
-              className={`flex items-center gap-3 rounded-xl p-3 ring-1 ${
-                nonaktif ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'
-              } ${aktif ? 'bg-zumthor ring-pelorous' : 'bg-white ring-zumthor'}`}
-            >
-              <input
-                type="radio"
-                name="bayar"
-                checked={aktif}
-                disabled={nonaktif}
-                onChange={() => onBayar(m.id)}
-                className="accent-zodiac"
-              />
-              <span className="block flex-1">
-                <span className="flex flex-wrap items-center gap-2">
-                  <span className="font-jakarta text-[11px] font-bold text-zodiac">{m.judul}</span>
-                  {m.badge && (
-                    <span className={`rounded px-1.5 py-0.5 font-jakarta text-[8px] font-bold ${m.badgeKelas}`}>
-                      {m.badge}
-                    </span>
-                  )}
-                </span>
-                <span className="block font-inter text-[9px] text-mako">{m.teks}</span>
-              </span>
-              <m.icon size={18} className="shrink-0 text-pelorous" />
-            </label>
-          )
-        })}
+      <div className="mt-3 flex items-center gap-3 rounded-xl bg-zumthor p-3 ring-1 ring-pelorous">
+        <span className="block flex-1">
+          <span className="flex flex-wrap items-center gap-2">
+            <span className="font-jakarta text-[11px] font-bold text-zodiac">QRIS / Instant Payment</span>
+            <span className="rounded bg-chateau px-1.5 py-0.5 font-jakarta text-[8px] font-bold text-white">
+              Otomatis 1 Menit
+            </span>
+          </span>
+          <span className="block font-inter text-[9px] text-mako">BCA, Mandiri, GoPay, OVO, ShopeePay</span>
+        </span>
+        <QrCode size={18} className="shrink-0 text-pelorous" />
       </div>
 
       <button
         type="submit"
-        className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-zodiac px-4 py-3 font-jakarta text-xs font-bold text-white shadow-lg hover:brightness-125"
+        disabled={sedangBuat}
+        className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-zodiac px-4 py-3 font-jakarta text-xs font-bold text-white shadow-lg hover:brightness-125 disabled:opacity-70"
       >
-        <MessageCircle size={15} />
-        Konfirmasi Pesanan via WhatsApp
+        <ShoppingBag size={15} />
+        Buat Pesanan
         <ArrowRight size={14} />
       </button>
-      <p className="mt-3 flex items-center justify-center gap-1.5 font-inter text-[9px] text-mako">
-        <Lock size={10} />
-        Pesanan diproses instan oleh Admin dalam 5 menit.
+      <p className="mt-3 flex items-center justify-center gap-1.5 text-center font-inter text-[9px] text-mako">
+        <Lock size={10} className="shrink-0" />
+        Pesanan diproses setelah pembayaran terverifikasi otomatis.
       </p>
       <div className="mt-3 flex justify-center gap-5 font-inter text-[9px] font-medium text-zodiac">
         <span className="flex items-center gap-1">

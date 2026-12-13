@@ -1,11 +1,14 @@
-export default function KartuLangkah({ no, judul, info, children }) {
+export default function KartuLangkah({ no, badge, judul, info, children }) {
+  const teksBadge = badge ?? (no ? `Langkah ${no}` : null)
   return (
     <section className="rounded-2xl bg-white p-5 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 font-jakarta text-sm font-bold text-zodiac">
-          <span className="rounded-full bg-zodiac px-2 py-0.5 text-[8px] font-bold uppercase text-white">
-            Langkah {no}
-          </span>
+          {teksBadge && (
+            <span className="rounded-full bg-zodiac px-2 py-0.5 text-[8px] font-bold uppercase text-white">
+              {teksBadge}
+            </span>
+          )}
           {judul}
         </h2>
         {info && (

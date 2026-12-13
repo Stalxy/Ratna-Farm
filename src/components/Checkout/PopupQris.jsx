@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { X, QrCode, RefreshCw, Download, MessageCircle, ShieldCheck } from 'lucide-react'
+import { X, QrCode, RefreshCw, Download, MessageCircle, ShieldCheck, Info } from 'lucide-react'
 import Modal from './Modal'
-import { QRIS } from '../../data/pembayaran'
+import { QRIS, SIMULASI_PEMBAYARAN } from '../../data/pembayaran'
 import { WA_LINK, WA_TAMPIL } from '../../data/kontak'
 import { rupiah } from '../../utils/format'
 
@@ -13,21 +13,41 @@ const cara = [
   'Masukkan PIN Anda dan selesaikan pembayaran.',
 ]
 
-export default function PopupQris({ kode, total, onTutup, onBerhasil }) {
-  const [memeriksa, setMemeriksa] = useState(false)
+// onBerhasil / onGagal / onBayarUlang memberi tahu halaman Checkout supaya
+// status bayar pesanan diperbarui. onTutup = keluar tanpa menunggu pembayaran.
+export default function PopupQris({ kode, total, onTutup, onBerhasil, onGagal, onBayarUlang }) {
+  const [status, setStatus] = useState('menunggu') // 'menunggu' | 'memeriksa' | 'gagal'
+  const [hasil, setHasil] = useState('terbayar') // hasil simulasi
+  const [percobaan, setPercobaan] = useState(1)
   const timer = useRef(null)
 
   useEffect(() => () => clearTimeout(timer.current), [])
 
-  // DUMMY: pengecekan "otomatis" selalu berhasil setelah 1,5 detik.
-  // Nanti diganti pemanggilan ke backend/payment gateway.
+  // DUMMY: nanti diganti pengecekan status transaksi ke backend (notifikasi Midtrans).
   function cekStatus() {
-    setMemeriksa(true)
-    timer.current = setTimeout(onBerhasil, 1500)
+    setStatus('memeriksa')
+    timer.current = setTimeout(() => {
+      if (hasil === 'terbayar') {
+        onBerhasil()
+      } else {
+        setStatus('gagal')
+        onGagal()
+      }
+    }, 1500)
   }
 
+  // Pembayaran ulang = membuat transaksi QRIS baru untuk pesanan yang sama
+  function bayarUlang() {
+    setPercobaan((n) => n + 1)
+    setStatus('menunggu')
+    onBayarUlang()
+  }
+
+  const gagal = status === 'gagal'
+
   return (
-    <Modal onTutup={onTutup}>
+    // onTutup kosong: klik di luar kotak tidak menutup, supaya tidak keluar tanpa sengaja
+    <Modal onTutup={() => {}}>
       <div className="flex items-center justify-between bg-zumthor px-4 py-3">
         <div className="flex items-center gap-2">
           <span className="flex h-7 w-7 items-center justify-center rounded-md bg-zodiac text-white">
@@ -64,18 +84,34 @@ export default function PopupQris({ kode, total, onTutup, onBerhasil }) {
               GPN
             </span>
           </div>
-          {/* Placeholder kode QR. Ganti dengan <img src={...} /> bila gambar QR sudah ada */}
-          <div className="mx-auto mt-2 flex h-36 w-36 items-center justify-center rounded-lg bg-zumthor text-zodiac">
+          {/* Placeholder kode QR. Nanti diganti kode QR dari Midtrans */}
+          <div
+            className={`mx-auto mt-2 flex h-36 w-36 items-center justify-center rounded-lg bg-zumthor text-zodiac transition-opacity ${
+              gagal ? 'opacity-30' : ''
+            }`}
+          >
             <QrCode size={96} strokeWidth={1.2} />
           </div>
           <p className="mt-2 font-jakarta text-[10px] font-bold text-zodiac">{QRIS.merchant}</p>
-          <p className="font-inter text-[8px] text-mako">NMID: {QRIS.nmid}</p>
+          <p className="font-inter text-[8px] text-mako">
+            NMID: {QRIS.nmid} • Transaksi ke-{percobaan}
+          </p>
         </div>
 
-        <p className="flex items-center justify-center gap-1.5 font-inter text-[9px] font-medium text-pelorous">
-          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-pelorous" />
-          Menunggu Verifikasi Pembayaran Realtime
-        </p>
+        {gagal ? (
+          <div className="flex items-start gap-2 rounded-xl bg-thunderbird/10 p-3 text-thunderbird">
+            <Info size={14} className="mt-0.5 shrink-0" />
+            <p className="font-inter text-[10px] leading-relaxed">
+              <span className="font-bold">Pembayaran gagal atau kedaluwarsa.</span> Pesanan Anda
+              tetap tersimpan. Silakan buat pembayaran ulang.
+            </p>
+          </div>
+        ) : (
+          <p className="flex items-center justify-center gap-1.5 font-inter text-[9px] font-medium text-pelorous">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-pelorous" />
+            Menunggu Verifikasi Pembayaran Realtime
+          </p>
+        )}
 
         <div>
           <p className="font-jakarta text-[8px] font-bold uppercase text-mako">
@@ -102,14 +138,50 @@ export default function PopupQris({ kode, total, onTutup, onBerhasil }) {
           </ol>
         </div>
 
-        <button
-          onClick={cekStatus}
-          disabled={memeriksa}
-          className="flex w-full items-center justify-center gap-2 rounded-lg bg-zodiac px-4 py-2.5 font-jakarta text-xs font-bold text-white hover:brightness-125 disabled:opacity-70"
-        >
-          <RefreshCw size={13} className={memeriksa ? 'animate-spin' : ''} />
-          {memeriksa ? 'Memeriksa Pembayaran...' : 'Cek Status Pembayaran Otomatis'}
-        </button>
+        {SIMULASI_PEMBAYARAN && !gagal && (
+          <div className="rounded-xl border border-dashed border-pelorous p-3">
+            <p className="font-jakarta text-[8px] font-bold uppercase text-pelorous">
+              Mode simulasi (hapus saat Midtrans terhubung)
+            </p>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              {[
+                ['terbayar', 'Hasil: Berhasil'],
+                ['gagal', 'Hasil: Gagal'],
+              ].map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  disabled={status === 'memeriksa'}
+                  onClick={() => setHasil(id)}
+                  className={`rounded-md py-1.5 font-jakarta text-[10px] font-bold ${
+                    hasil === id ? 'bg-zodiac text-white' : 'bg-zumthor text-zodiac'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {gagal ? (
+          <button
+            onClick={bayarUlang}
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-zodiac px-4 py-2.5 font-jakarta text-xs font-bold text-white hover:brightness-125"
+          >
+            <RefreshCw size={13} />
+            Bayar Ulang
+          </button>
+        ) : (
+          <button
+            onClick={cekStatus}
+            disabled={status === 'memeriksa'}
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-zodiac px-4 py-2.5 font-jakarta text-xs font-bold text-white hover:brightness-125 disabled:opacity-70"
+          >
+            <RefreshCw size={13} className={status === 'memeriksa' ? 'animate-spin' : ''} />
+            {status === 'memeriksa' ? 'Memeriksa Pembayaran...' : 'Cek Status Pembayaran Otomatis'}
+          </button>
+        )}
 
         <div className="grid grid-cols-[1fr_auto] gap-2">
           <button
@@ -127,6 +199,9 @@ export default function PopupQris({ kode, total, onTutup, onBerhasil }) {
             Tutup
           </button>
         </div>
+        <p className="text-center font-inter text-[9px] text-mako">
+          Menutup jendela ini tidak membatalkan pesanan. Anda dapat membayar nanti.
+        </p>
 
         <a
           href={WA_LINK}

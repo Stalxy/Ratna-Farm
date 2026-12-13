@@ -1,15 +1,13 @@
 import { Sunrise, Sun } from 'lucide-react'
 import KartuLangkah from './KartuLangkah'
-import { ONGKIR_ANTAR } from '../../data/pembayaran'
-import { rupiah } from '../../utils/format'
 
 const opsi = [
   {
     id: 'diantar',
     judul: 'Diantar',
-    harga: `+ ${rupiah(ONGKIR_ANTAR)}`,
+    harga: 'Sesuai jarak',
     hargaKelas: 'text-pelorous',
-    teks: 'Diantar langsung oleh tim internal Ratna Farm menggunakan wadah khusus beroksigen & es, menjamin ikan tetap segar utuh saat sampai di lokasi Anda.',
+    teks: 'Diantar langsung oleh tim internal Ratna Farm menggunakan wadah khusus beroksigen & es, menjamin ikan tetap segar utuh saat sampai di lokasi Anda. Khusus wilayah Jabodetabek.',
     tag: 'Estimasi 60 - 90 Menit Tiba',
   },
   {

@@ -1,8 +1,6 @@
-import { Minus, Plus, ShoppingCart, CreditCard } from 'lucide-react'
+import { ShoppingCart, CreditCard } from 'lucide-react'
 import { rupiah } from '../../utils/format'
-
-const tombolStepper =
-  'flex h-7 w-7 items-center justify-center rounded-full bg-zumthor text-zodiac hover:bg-pelorous/20'
+import InputJumlah from './InputJumlah'
 
 export default function EstimasiTotal({
   total, perKg, ringkasan, jumlah, onJumlah, onTambah, onBeli,
@@ -26,13 +24,7 @@ export default function EstimasiTotal({
 
         <div className="flex items-center gap-3">
           <span className="font-jakarta text-[10px] font-bold text-zodiac">Jumlah Paket:</span>
-          <button aria-label="Kurangi" onClick={() => onJumlah(Math.max(1, jumlah - 1))} className={tombolStepper}>
-            <Minus size={13} />
-          </button>
-          <span className="w-5 text-center font-jakarta text-sm font-bold text-zodiac">{jumlah}</span>
-          <button aria-label="Tambah" onClick={() => onJumlah(jumlah + 1)} className={tombolStepper}>
-            <Plus size={13} />
-          </button>
+          <InputJumlah nilai={jumlah} onUbah={onJumlah} max={99} label="jumlah paket" />
         </div>
       </div>
 

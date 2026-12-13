@@ -5,9 +5,10 @@ import { cariProduk } from '../data/produk'
 import { useKeranjang } from '../context/KeranjangContext'
 import GaleriProduk from '../components/Produk/GaleriProduk'
 import PilihBerat from '../components/Produk/PilihBerat'
-import PilihLayanan from '../components/Produk/PilihLayanan'
 import EstimasiTotal from '../components/Produk/EstimasiTotal'
 
+// Bagian luar: mencari produk dari alamat. Kalau tidak ada (atau tidak punya
+// halaman Detail), kembali ke katalog.
 export default function DetailProduk() {
   const { slug } = useParams()
   const produk = cariProduk(slug)
@@ -21,19 +22,17 @@ function DetailIsi({ produk }) {
   const { tambah } = useKeranjang()
 
   const [kg, setKg] = useState(detail.populer)
-  const [layananId, setLayananId] = useState(detail.layananAwal)
   const [jumlah, setJumlah] = useState(1)
 
+  // Perhitungan harga (tanpa layanan tambahan)
   const paket = [...detail.eceran, ...detail.grosir].find((p) => p.kg === kg)
-  const layanan = detail.layanan.find((l) => l.id === layananId)
-  const hargaPaket = paket.harga + layanan.tambahan * paket.kg
-  const total = hargaPaket * jumlah
+  const total = paket.harga * jumlah
   const kgTotal = paket.kg * jumlah
-  const perKg = Math.round(hargaPaket / paket.kg)
-  const ringkasan = `Paket ${paket.kg} KG (${jumlah}x ${paket.kg} KG) • Ikan Segar (Utuh/Bersih) • ${layanan.judul}`
+  const perKg = Math.round(paket.harga / paket.kg)
+  const ringkasan = `Paket ${paket.kg} KG (${jumlah}× ${paket.kg} KG) • ${detail.varian}`
 
   function masukkanKeranjang() {
-    tambah({ id: `${slug}:${layanan.id}`, slug, varian: layanan.varian, hargaPerKg: perKg, kg: kgTotal })
+    tambah({ id: slug, slug, varian: detail.varian, hargaPerKg: perKg, kg: kgTotal })
   }
 
   return (
@@ -65,7 +64,6 @@ function DetailIsi({ produk }) {
               dipilih={kg}
               onPilih={setKg}
             />
-            <PilihLayanan layanan={detail.layanan} dipilih={layananId} onPilih={setLayananId} />
             <EstimasiTotal
               total={total}
               perKg={perKg}

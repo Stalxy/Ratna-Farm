@@ -3,15 +3,17 @@ import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { useKeranjang } from '../context/KeranjangContext'
 import { usePesanan } from '../context/PesananContext'
-import { ONGKIR_ANTAR } from '../data/pembayaran'
+import { TITIK_FARM } from '../data/pengiriman'
+import { hitungJarakKm, hitungOngkir } from '../utils/ongkir'
 import { jamWib } from '../utils/format'
 import FormPenerima from '../components/Checkout/FormPenerima'
 import MetodeTerima from '../components/Checkout/MetodeTerima'
+import FormAlamat from '../components/Checkout/FormAlamat'
 import RingkasanPesanan from '../components/Checkout/RingkasanPesanan'
 import PopupQris from '../components/Checkout/PopupQris'
-import PopupTransfer from '../components/Checkout/PopupTransfer'
 import NotifBerhasil from '../components/Checkout/NotifBerhasil'
 
+// Keranjang kosong -> kembali ke halaman Keranjang.
 export default function Checkout() {
   const { items } = useKeranjang()
   if (items.length === 0) return <Navigate to="/keranjang" replace />
@@ -21,66 +23,77 @@ export default function Checkout() {
 function CheckoutIsi() {
   const navigate = useNavigate()
   const { items, subtotal, kosongkan } = useKeranjang()
-  const { tambahPesanan } = usePesanan()
+  const { tambahPesanan, perbaruiPesanan } = usePesanan()
 
-  // ID transaksi dibuat sekali saat halaman dibuka
   const [kode] = useState(() => `RF-${Math.floor(10000 + Math.random() * 90000)}`)
-  const [form, setForm] = useState({ nama: '', whatsapp: '', alamat: '', kecamatan: '', catatan: '' })
+  const [form, setForm] = useState({ nama: '', whatsapp: '', catatan: '' })
+  const [alamat, setAlamat] = useState({ alamat: '', kota: '', kodePos: '' })
+  const [titik, setTitik] = useState(null) // { lat, lng } atau null
+  const [titikWajib, setTitikWajib] = useState(false)
   const [terima, setTerima] = useState('diantar') // 'diantar' | 'ambil'
-  const [waktu, setWaktu] = useState('pagi') // 'pagi' | 'siang'
-  const [bayar, setBayar] = useState('qris') // 'qris' | 'transfer' | 'tunai'
-  const [popup, setPopup] = useState(null) // null | 'qris' | 'transfer' | 'sukses'
+  const [waktu, setWaktu] = useState('pagi')
+  const [popup, setPopup] = useState(null) // null | 'qris' | 'sukses'
 
-  const ongkir = terima === 'diantar' ? ONGKIR_ANTAR : 0
-  const total = subtotal + ongkir
+  const diantar = terima === 'diantar'
   const kgTotal = items.reduce((jumlah, i) => jumlah + i.kg, 0)
+
+  // Ongkir mengikuti aturan analisis: dihitung dari jarak titik lokasi dan total berat.
+  // Nanti jarak berasal dari Maps API di backend, dan backend menghitung ulang.
+  const jarakKm = diantar && titik ? hitungJarakKm(TITIK_FARM, titik) : null
+  const { ongkir, keterangan } = hitungOngkir({ jarakKm, beratKg: kgTotal, metode: terima })
+  const total = subtotal + (ongkir ?? 0)
 
   function ubahForm(e) {
     setForm({ ...form, [e.target.name]: e.target.value })
   }
-
-  // Bayar di tempat hanya untuk ambil sendiri. Kalau pindah ke "Diantar",
-  // pilihan tunai otomatis kembali ke QRIS.
-  function pilihTerima(id) {
-    setTerima(id)
-    if (id === 'diantar' && bayar === 'tunai') setBayar('qris')
+  function ubahAlamat(e) {
+    setAlamat({ ...alamat, [e.target.name]: e.target.value })
   }
 
-  // Klik "Konfirmasi Pesanan": tampilkan pop-up sesuai metode bayar
-  function kirim(e) {
+  // Klik "Buat Pesanan": pesanan DISIMPAN DULU (status Baru, bayar Belum dibayar),
+  // lalu pelanggan membayar lewat QRIS. Sama seperti urutan di activity diagram.
+  function buatPesanan(e) {
     e.preventDefault()
-    if (bayar === 'qris') setPopup('qris')
-    else if (bayar === 'transfer') setPopup('transfer')
-    else selesai('tunai')
-  }
-
-  // Simpan pesanan, kosongkan keranjang, lalu buka halaman Lacak Pesanan
-  function selesai(metode) {
+    if (popup) return
+    if (diantar && !titik) {
+      setTitikWajib(true)
+      return
+    }
     const iso = new Date().toISOString()
     tambahPesanan({
       kode,
       dibuat: iso,
       items: items.map(({ slug, varian, hargaPerKg, kg }) => ({ slug, varian, hargaPerKg, kg })),
-      ongkir,
-      metodeBayar: metode,
-      statusBayar: metode === 'qris' ? 'lunas' : metode === 'transfer' ? 'menunggu' : 'tunai',
+      ongkir: ongkir ?? 0,
+      jarakKm,
+      metodeBayar: 'qris',
+      statusBayar: 'belum_dibayar',
       metodeTerima: terima,
       waktuPanen: waktu,
-      status: 'proses',
-      tahap: metode === 'transfer' ? 0 : 1,
+      status: 'baru',
+      tahap: 0,
       jam: [jamWib(iso)],
-      estimasi:
-        terima === 'diantar' ? 'Estimasi 60 - 90 Menit Setelah Panen' : 'Ambil di kolam sesuai jadwal panen',
+      estimasi: 'Menunggu pembayaran',
       penerima: {
         nama: form.nama,
         whatsapp: `+62${form.whatsapp.replace(/^0/, '')}`,
-        alamat: `${form.alamat}, ${form.kecamatan}`,
+        alamat: diantar
+          ? `${alamat.alamat}, ${alamat.kota} ${alamat.kodePos}`
+          : 'Ambil sendiri di Kolam Ratna Farm',
         catatan: form.catatan,
       },
+      lokasi: diantar ? { ...titik, kota: alamat.kota, kodePos: alamat.kodePos } : null,
     })
+    setPopup('qris')
+  }
+
+  // Keluar dari Checkout: keranjang dikosongkan, lalu buka halaman Lacak
+  function keLacak() {
     kosongkan()
     navigate(`/lacak-pesanan?kode=${kode}`)
   }
+
+  const estimasiLunas = diantar ? 'Estimasi 60 - 90 Menit Setelah Panen' : 'Ambil di kolam sesuai jadwal panen'
 
   return (
     <div className="bg-zumthor">
@@ -96,12 +109,20 @@ function CheckoutIsi() {
           langsung tanpa registrasi akun.
         </p>
 
-        {/* Satu <form> membungkus kedua kolom, jadi tombol Konfirmasi di kanan
-            ikut memeriksa kolom bertanda * di kiri */}
-        <form onSubmit={kirim} className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <form onSubmit={buatPesanan} className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
           <div className="space-y-6">
             <FormPenerima form={form} onChange={ubahForm} />
-            <MetodeTerima metode={terima} onMetode={pilihTerima} waktu={waktu} onWaktu={setWaktu} />
+            <MetodeTerima metode={terima} onMetode={setTerima} waktu={waktu} onWaktu={setWaktu} />
+            {diantar && (
+              <FormAlamat
+                alamat={alamat}
+                onChange={ubahAlamat}
+                titik={titik}
+                onTitik={setTitik}
+                jarakKm={jarakKm}
+                titikWajib={titikWajib}
+              />
+            )}
           </div>
 
           <RingkasanPesanan
@@ -110,10 +131,9 @@ function CheckoutIsi() {
             kgTotal={kgTotal}
             subtotal={subtotal}
             ongkir={ongkir}
+            ketOngkir={keterangan}
             total={total}
-            bayar={bayar}
-            onBayar={setBayar}
-            bolehTunai={terima === 'ambil'}
+            sedangBuat={popup !== null}
           />
         </form>
       </div>
@@ -122,14 +142,16 @@ function CheckoutIsi() {
         <PopupQris
           kode={kode}
           total={total}
-          onTutup={() => setPopup(null)}
-          onBerhasil={() => setPopup('sukses')}
+          onTutup={keLacak}
+          onBerhasil={() => {
+            perbaruiPesanan(kode, { statusBayar: 'terbayar', tahap: 1, estimasi: estimasiLunas })
+            setPopup('sukses')
+          }}
+          onGagal={() => perbaruiPesanan(kode, { statusBayar: 'gagal' })}
+          onBayarUlang={() => perbaruiPesanan(kode, { statusBayar: 'belum_dibayar' })}
         />
       )}
-      {popup === 'transfer' && (
-        <PopupTransfer total={total} onTutup={() => setPopup(null)} onSudah={() => selesai('transfer')} />
-      )}
-      {popup === 'sukses' && <NotifBerhasil onTutup={() => selesai('qris')} />}
+      {popup === 'sukses' && <NotifBerhasil onTutup={keLacak} />}
     </div>
   )
 }

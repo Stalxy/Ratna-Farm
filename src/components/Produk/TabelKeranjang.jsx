@@ -1,20 +1,18 @@
 import { Link } from 'react-router-dom'
-import { Minus, Plus, Trash2, ArrowLeft, ShieldCheck } from 'lucide-react'
+import { Trash2, ArrowLeft, ShieldCheck } from 'lucide-react'
 import { useKeranjang } from '../../context/KeranjangContext'
 import { cariProduk } from '../../data/produk'
 import { rupiah } from '../../utils/format'
+import InputJumlah from './InputJumlah'
 
+// Lima kolom: produk | harga | jumlah | subtotal | tombol hapus
 const kolom = 'md:grid-cols-[minmax(0,2.4fr)_1fr_1.2fr_1fr_auto]'
-
-const tombolStepper =
-  'flex h-6 w-6 items-center justify-center rounded-full text-zodiac hover:bg-white'
 
 export default function TabelKeranjang() {
   const { items, ubahKg, hapus } = useKeranjang()
 
   return (
     <div className="rounded-2xl bg-white shadow-sm">
-      {/* Judul kolom (hanya tampil di layar lebar) */}
       <div
         className={`hidden gap-4 border-b border-zumthor px-5 py-3 font-jakarta text-[10px] font-bold text-mako md:grid ${kolom}`}
       >
@@ -58,24 +56,14 @@ export default function TabelKeranjang() {
               <span className="block font-inter text-[9px] font-normal text-mako">per KG</span>
             </p>
 
-            <div className="flex items-center gap-2 rounded-full bg-zumthor px-2 py-1 md:mx-auto">
-              <button
-                aria-label="Kurangi berat"
-                onClick={() => ubahKg(item.id, item.kg - 1)}
-                className={tombolStepper}
-              >
-                <Minus size={12} />
-              </button>
-              <span className="min-w-8 text-center font-jakarta text-xs font-bold text-zodiac">
-                {item.kg} KG
-              </span>
-              <button
-                aria-label="Tambah berat"
-                onClick={() => ubahKg(item.id, item.kg + 1)}
-                className={tombolStepper}
-              >
-                <Plus size={12} />
-              </button>
+            <div className="w-fit rounded-full bg-zumthor px-2 py-1 md:mx-auto">
+              <InputJumlah
+                nilai={item.kg}
+                onUbah={(n) => ubahKg(item.id, n)}
+                satuan="KG"
+                kecil
+                label={`berat ${produk.nama}`}
+              />
             </div>
 
             <p className="font-jakarta text-sm font-extrabold text-zodiac md:text-right">

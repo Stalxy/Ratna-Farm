@@ -1,7 +1,7 @@
 import { daftarProduk } from './produk'
-import { ONGKIR_ANTAR } from './pembayaran'
 import { WA_LINK, WA_TAMPIL } from './kontak'
 import { rupiah } from '../utils/format'
+import { BATAS_GRATIS_KM, BATAS_BERAT_MOTOR, TARIF_MOTOR, TARIF_MOBIL } from './pengiriman'
 
 export const menuBot = [
   { no: 1, label: 'Produk & Harga', emoji: '🐟' },
@@ -38,14 +38,14 @@ function jawaban(no) {
         tautan: [{ label: 'Buka Katalog Produk', to: '/produk' }],
       }
     }
-    case 2:
+      case 2:
       return {
-        teks: `Cara memesan:\n1. Pilih produk di katalog, tentukan berat dan layanan, lalu tambahkan ke keranjang.\n2. Isi data penerima di halaman checkout (tanpa registrasi akun).\n3. Pilih pembayaran: QRIS (otomatis), Transfer Bank (verifikasi manual), atau Bayar di Tempat (tunai / EDC, khusus ambil sendiri di kolam).${BALAS_MENU}`,
+        teks: `Cara memesan:\n1. Pilih produk di katalog, tentukan berat, lalu tambahkan ke keranjang.\n2. Isi data penerima di halaman checkout (tanpa registrasi akun), lalu tekan Buat Pesanan.\n3. Bayar lewat QRIS. Status pembayaran terverifikasi otomatis.${BALAS_MENU}`,
         tautan: [{ label: 'Mulai Pesan', to: '/produk' }],
       }
     case 3:
       return {
-        teks: `Pengiriman & jadwal panen:\n• Diantar: ongkos kirim ${rupiah(ONGKIR_ANTAR)}, estimasi tiba 60 - 90 menit, memakai wadah beroksigen & es.\n• Ambil sendiri di kolam: gratis (Sentra Agribisnis Terpadu).\n• Jadwal panen: Pagi 07:00 - 09:00 WIB dan Siang 14:00 - 16:00 WIB.${BALAS_MENU}`,
+        teks: `Pengiriman & jadwal panen:\n• Diantar (khusus Jabodetabek): ongkos kirim dihitung dari jarak. Di bawah ${BATAS_GRATIS_KM} km gratis. Mulai ${BATAS_GRATIS_KM} km: berat sampai ${BATAS_BERAT_MOTOR} kg ${rupiah(TARIF_MOTOR)} per km (motor), di atas ${BATAS_BERAT_MOTOR} kg ${rupiah(TARIF_MOBIL)} per km (mobil).\n• Ambil sendiri di kolam: gratis (Sentra Agribisnis Terpadu).\n• Jadwal panen: Pagi 07:00 - 09:00 WIB dan Siang 14:00 - 16:00 WIB.${BALAS_MENU}`,
       }
     case 4:
       return {
