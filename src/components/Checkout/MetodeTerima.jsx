@@ -1,4 +1,3 @@
-import { Sunrise, Sun } from 'lucide-react'
 import KartuLangkah from './KartuLangkah'
 
 const opsi = [
@@ -20,14 +19,9 @@ const opsi = [
   },
 ]
 
-const jadwal = [
-  { id: 'pagi', label: 'Panen Pagi (07:00 - 09:00 WIB)', icon: Sunrise },
-  { id: 'siang', label: 'Panen Siang (14:00 - 16:00 WIB)', icon: Sun },
-]
-
-export default function MetodeTerima({ metode, onMetode, waktu, onWaktu }) {
+export default function MetodeTerima({ metode, onMetode }) {
   return (
-    <KartuLangkah no={2} judul="Metode Penerimaan & Jadwal Panen Langsung" info="Kondisi: 100% Segar Baru Ditangkap">
+    <KartuLangkah judul="Metode Penerimaan">
       <div className="grid gap-3 md:grid-cols-2">
         {opsi.map((o) => {
           const aktif = metode === o.id
@@ -60,25 +54,6 @@ export default function MetodeTerima({ metode, onMetode, waktu, onWaktu }) {
             </label>
           )
         })}
-      </div>
-
-      <p className="mt-5 font-jakarta text-[10px] font-bold text-zodiac">
-        Pilih Waktu Panen / Penangkapan Segar:
-      </p>
-      <div className="mt-2 grid gap-2 sm:grid-cols-2">
-        {jadwal.map((j) => (
-          <button
-            key={j.id}
-            type="button"
-            onClick={() => onWaktu(j.id)}
-            className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 font-jakarta text-[11px] font-bold ${
-              waktu === j.id ? 'bg-zodiac text-white' : 'bg-zumthor text-zodiac hover:bg-pelorous/20'
-            }`}
-          >
-            <j.icon size={14} />
-            {j.label}
-          </button>
-        ))}
       </div>
     </KartuLangkah>
   )

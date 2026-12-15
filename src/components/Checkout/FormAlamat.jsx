@@ -1,24 +1,83 @@
-import { useState } from 'react'
-import { LocateFixed, MapPin, Info } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { LocateFixed, MapPin, Info, RefreshCw } from 'lucide-react'
 import KartuLangkah from './KartuLangkah'
 import Field, { inputClass } from './Field'
 import Modal from './Modal'
 import PetaLokasi from './PetaLokasi'
 import { dalamJabodetabek, fmtKm } from '../../utils/ongkir'
+import { cariAlamat } from '../../utils/geocode'
 
-export default function FormAlamat({ alamat, onChange, titik, onTitik, jarakKm, titikWajib }) {
+export default function FormAlamat({ alamat, onChange, onIsi, titik, onTitik, jarakKm, titikWajib }) {
   const [diluarWilayah, setDiluarWilayah] = useState(false)
   const [lokasiGagal, setLokasiGagal] = useState(false)
+  // status pencarian: diam | mencari | ketemu | luar | tidak | gagal | manual
+  const [cari, setCari] = useState({ status: 'diam', nama: '' })
+  // Nilai kota dan kode pos yang terakhir diisi otomatis (supaya isian manual pelanggan tidak ditimpa)
+  const otomatis = useRef({ kota: '', kodePos: '' })
+  const terbaru = useRef({})
 
-  // Titik di luar Jabodetabek ditolak dengan pop-up. Titik lama tetap dipakai.
+  // Titik di luar Jabodetabek ditolak dengan pop-up. Mengembalikan true bila titik diterima.
   function pilih(t) {
     if (!dalamJabodetabek(t)) {
       setDiluarWilayah(true)
-      return
+      return false
     }
     setLokasiGagal(false)
     onTitik(t)
+    return true
   }
+
+  // Titik yang ditandai sendiri oleh pelanggan (klik peta atau lokasi saya)
+  function pilihManual(t) {
+    if (pilih(t)) setCari({ status: 'manual', nama: '' })
+  }
+
+  // Selalu simpan versi terbaru supaya pencarian di bawah tidak memakai data lama
+  terbaru.current = { pilih, onIsi, alamat }
+
+  // Pelanggan mengetik alamat -> setelah jeda sebentar, lokasi dicari otomatis
+  // dan penanda langsung muncul di peta. Kota dan kode pos ikut terisi.
+  useEffect(() => {
+    const teks = alamat.alamat.trim()
+    if (teks.length < 8) {
+      setCari({ status: 'diam', nama: '' })
+      return
+    }
+
+    const kontrol = new AbortController()
+    const timer = setTimeout(async () => {
+      setCari({ status: 'mencari', nama: '' })
+      try {
+        const hasil = await cariAlamat(teks, kontrol.signal)
+        if (!hasil) {
+          setCari({ status: 'tidak', nama: '' })
+          return
+        }
+
+        const diterima = terbaru.current.pilih({ lat: hasil.lat, lng: hasil.lng })
+        setCari({ status: diterima ? 'ketemu' : 'luar', nama: hasil.nama })
+
+        const sekarang = terbaru.current.alamat
+        const data = {}
+        if (hasil.kota && (!sekarang.kota || sekarang.kota === otomatis.current.kota)) {
+          data.kota = hasil.kota
+          otomatis.current.kota = hasil.kota
+        }
+        if (hasil.kodePos && (!sekarang.kodePos || sekarang.kodePos === otomatis.current.kodePos)) {
+          data.kodePos = hasil.kodePos
+          otomatis.current.kodePos = hasil.kodePos
+        }
+        if (Object.keys(data).length > 0) terbaru.current.onIsi(data)
+      } catch (err) {
+        if (err.name !== 'AbortError') setCari({ status: 'gagal', nama: '' })
+      }
+    }, 900)
+
+    return () => {
+      clearTimeout(timer)
+      kontrol.abort()
+    }
+  }, [alamat.alamat])
 
   function lokasiSaya() {
     if (!navigator.geolocation) {
@@ -26,13 +85,22 @@ export default function FormAlamat({ alamat, onChange, titik, onTitik, jarakKm, 
       return
     }
     navigator.geolocation.getCurrentPosition(
-      (pos) => pilih({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+      (pos) => pilihManual({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
       () => setLokasiGagal(true),
     )
   }
 
+  const pesanCari = {
+    mencari: 'Mencari lokasi alamat Anda di peta...',
+    ketemu: 'Lokasi ditemukan dan sudah ditandai di peta. Bila kurang tepat, klik peta untuk memindahkan penanda.',
+    luar: 'Alamat ini berada di luar wilayah Jabodetabek.',
+    tidak: 'Alamat belum ditemukan. Tulis nama jalan dan kota lebih lengkap, atau klik peta untuk menandai sendiri.',
+    gagal: 'Pencarian alamat gagal (periksa koneksi internet). Klik peta untuk menandai lokasi sendiri.',
+    manual: 'Titik ditandai manual di peta.',
+  }[cari.status]
+
   return (
-    <KartuLangkah badge="Diantar" judul="Alamat Pengiriman & Titik Lokasi" info="Khusus Jabodetabek">
+    <KartuLangkah judul="Alamat Pengiriman">
       <div className="space-y-4">
         <Field label="Alamat Pengiriman Lengkap *">
           <textarea
@@ -41,7 +109,7 @@ export default function FormAlamat({ alamat, onChange, titik, onTitik, jarakKm, 
             onChange={onChange}
             required
             rows={3}
-            placeholder="Contoh: Jl. Terusan Buah Batu No. 142, Ruko Sentra Kuliner Blok B2, RT 04 / RW 08"
+            placeholder="Contoh: Jl. Melawai Raya No. 5, Kebayoran Baru, Jakarta Selatan"
             className={`${inputClass} resize-none`}
           />
         </Field>
@@ -53,7 +121,7 @@ export default function FormAlamat({ alamat, onChange, titik, onTitik, jarakKm, 
               value={alamat.kota}
               onChange={onChange}
               required
-              placeholder="Contoh: Jakarta Selatan"
+              placeholder="Terisi otomatis dari alamat"
               className={inputClass}
             />
           </Field>
@@ -75,7 +143,7 @@ export default function FormAlamat({ alamat, onChange, titik, onTitik, jarakKm, 
 
         <div>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-jakarta text-[10px] font-bold text-zodiac">Tandai Titik Lokasi *</span>
+            <span className="font-jakarta text-[10px] font-bold text-zodiac">Titik Lokasi di Peta *</span>
             <button
               type="button"
               onClick={lokasiSaya}
@@ -87,23 +155,48 @@ export default function FormAlamat({ alamat, onChange, titik, onTitik, jarakKm, 
           </div>
 
           <div className="mt-1.5">
-            <PetaLokasi titik={titik} onPilih={pilih} />
+            <PetaLokasi titik={titik} onPilih={pilihManual} />
           </div>
+          <p className="mt-1 text-right font-inter text-[9px] text-mako/70">
+            Peta © OpenStreetMap contributors
+          </p>
+
+          {pesanCari && (
+            <p
+              className={`mt-1 flex items-start gap-1.5 font-inter text-[11px] leading-snug ${
+                cari.status === 'luar' || cari.status === 'tidak' || cari.status === 'gagal'
+                  ? 'text-thunderbird'
+                  : 'text-mako'
+              }`}
+            >
+              {cari.status === 'mencari' ? (
+                <RefreshCw size={12} className="mt-0.5 shrink-0 animate-spin" />
+              ) : (
+                <Info size={12} className="mt-0.5 shrink-0" />
+              )}
+              <span>
+                {pesanCari}
+                {cari.status === 'ketemu' && cari.nama && (
+                  <span className="mt-0.5 block text-[10px] text-mako/80">{cari.nama}</span>
+                )}
+              </span>
+            </p>
+          )}
 
           <p
-            className={`mt-2 flex items-center gap-1.5 font-inter text-[10px] ${
+            className={`mt-2 flex items-center gap-1.5 font-inter text-[11px] ${
               titikWajib && !titik ? 'font-semibold text-thunderbird' : 'text-mako'
             }`}
           >
             <MapPin size={12} className="shrink-0" />
             {titik
-              ? `Titik ditandai. Jarak dari Ratna Farm sekitar ${fmtKm(jarakKm)} km.`
+              ? `Jarak dari Ratna Farm sekitar ${fmtKm(jarakKm)} km.`
               : titikWajib
-                ? 'Titik lokasi wajib ditandai. Klik peta untuk menandai tujuan pengantaran.'
-                : 'Klik peta untuk menandai tujuan pengantaran.'}
+                ? 'Titik lokasi wajib ada. Tulis alamat di atas atau klik peta untuk menandai tujuan pengantaran.'
+                : 'Tulis alamat di atas, titik akan ditandai otomatis. Anda juga bisa klik peta langsung.'}
           </p>
           {lokasiGagal && (
-            <p className="mt-1 font-inter text-[10px] text-thunderbird">
+            <p className="mt-1 font-inter text-[11px] text-thunderbird">
               Lokasi tidak dapat dibaca. Izinkan akses lokasi di browser, atau klik peta langsung.
             </p>
           )}
@@ -120,7 +213,7 @@ export default function FormAlamat({ alamat, onChange, titik, onTitik, jarakKm, 
               Pengiriman hanya tersedia di Jabodetabek saja
             </h3>
             <p className="mt-2 font-inter text-xs leading-relaxed text-mako">
-              Titik yang Anda pilih berada di luar wilayah pengantaran. Silakan pilih titik lain,
+              Titik yang Anda pilih berada di luar wilayah pengantaran. Silakan isi ulang alamat,
               atau gunakan metode Ambil Sendiri di Tambak.
             </p>
             <button
@@ -128,7 +221,7 @@ export default function FormAlamat({ alamat, onChange, titik, onTitik, jarakKm, 
               onClick={() => setDiluarWilayah(false)}
               className="mt-5 rounded-lg bg-zodiac px-5 py-2.5 font-jakarta text-xs font-bold text-white hover:brightness-125"
             >
-              Pilih Ulang Lokasi
+              Isi Ulang Alamat
             </button>
           </div>
         </Modal>

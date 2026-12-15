@@ -3,34 +3,42 @@ import { pesananContoh } from '../data/pesanan'
 
 const PesananContext = createContext(null)
 const KUNCI = 'ratna-farm-pesanan'
+const KUNCI_UBAH = 'ratna-farm-pesanan-ubah'
 
-function bacaAwal() {
+function baca(kunci, awal, valid) {
   try {
-    const tersimpan = JSON.parse(localStorage.getItem(KUNCI))
-    return Array.isArray(tersimpan) ? tersimpan : []
+    const tersimpan = JSON.parse(localStorage.getItem(kunci))
+    return valid(tersimpan) ? tersimpan : awal
   } catch {
-    return []
+    return awal
   }
 }
 
 export function PesananProvider({ children }) {
   // Pesanan yang dibuat pengunjung lewat Checkout (disimpan di browser)
-  const [baru, setBaru] = useState(bacaAwal)
+  const [baru, setBaru] = useState(() => baca(KUNCI, [], Array.isArray))
+  // Perubahan per pesanan, mis. { 'RF-88910': { statusBayar: 'terbayar' } }
+  const [ubah, setUbah] = useState(() =>
+    baca(KUNCI_UBAH, {}, (v) => v && typeof v === 'object' && !Array.isArray(v)),
+  )
 
   useEffect(() => {
     localStorage.setItem(KUNCI, JSON.stringify(baru))
   }, [baru])
+  useEffect(() => {
+    localStorage.setItem(KUNCI_UBAH, JSON.stringify(ubah))
+  }, [ubah])
 
-  // Pesanan terbaru ada di atas, lalu data contoh
-  const semua = [...baru, ...pesananContoh]
+  // Pesanan terbaru ada di atas, lalu data contoh. Perubahan ditempelkan di atasnya.
+  const semua = [...baru, ...pesananContoh].map((p) => (ubah[p.kode] ? { ...p, ...ubah[p.kode] } : p))
 
   function tambahPesanan(pesanan) {
     setBaru((lama) => [pesanan, ...lama])
   }
 
-  // Mengubah sebagian isi pesanan, mis. status bayar setelah Midtrans memberi kabar.
+  // Mengubah sebagian isi pesanan (pesanan buatan sendiri maupun contoh)
   function perbaruiPesanan(kode, perubahan) {
-    setBaru((lama) => lama.map((p) => (p.kode === kode ? { ...p, ...perubahan } : p)))
+    setUbah((lama) => ({ ...lama, [kode]: { ...lama[kode], ...perubahan } }))
   }
 
   // Terima "#rf-88921", "RF-88921", dsb.

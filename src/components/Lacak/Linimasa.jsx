@@ -1,25 +1,14 @@
 import { Check, CircleDot, Circle } from 'lucide-react'
 
-const tahapan = [
-  { judul: 'Pesanan Diterima & Diverifikasi', desc: 'Sistem otomatis mencatat pesanan.' },
-  {
-    judul: 'Panen',
-    desc: 'Ikan dipanen segar dari kolam biofloc, melalui pencucian higienis dan quality control ketat.',
-  },
-  { judul: 'Pengiriman Logistik', desc: 'Armada khusus dalam perjalanan menuju lokasi Anda.' },
-  {
-    judul: 'Tiba di Lokasi / Selesai',
-    desc: 'Serah terima pesanan kepada penerima dengan verifikasi kode unik.',
-  },
-]
-
-export default function Linimasa({ tahap, jam = [], estimasiJam }) {
+// langkah = daftar { judul, desc }. tahap = nomor langkah yang sedang aktif
+// (langkah sebelum tahap = selesai, sesudahnya = menunggu).
+export default function Linimasa({ langkah, tahap, jam = [], estimasiJam }) {
   return (
     <ol>
-      {tahapan.map((t, i) => {
+      {langkah.map((t, i) => {
         const selesai = i < tahap
         const aktif = i === tahap
-        const terakhir = i === tahapan.length - 1
+        const terakhir = i === langkah.length - 1
 
         return (
           <li key={t.judul} className="flex gap-3">

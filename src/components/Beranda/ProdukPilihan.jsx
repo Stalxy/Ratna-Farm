@@ -1,12 +1,18 @@
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowRight, ShoppingBag, Ruler, CircleCheck, Package, Flame, Snowflake } from 'lucide-react'
+import {
+  ArrowRight, ShoppingBag, Ruler, CircleCheck, Package, Flame, Snowflake,
+} from 'lucide-react'
 import { useKeranjang } from '../../context/KeranjangContext'
 import { cariProduk } from '../../data/produk'
+import { cekStok } from '../../data/stok'
+import PopupStok from '../Produk/PopupStok'
 import nilaSegar from '../../assets/produk/produk-nila-segar.jpg'
 import marinasiOriginal from '../../assets/produk/produk-marinasi-original.jpg'
 import marinasiPedas from '../../assets/produk/produk-marinasi-pedas.jpg'
 
 // slug menghubungkan kartu ini dengan produk di data/produk.js
+// preorder: true = varian marinasi (lencana "Pre-Order" menggantikan "Tersedia")
 const produk = [
   {
     slug: 'nila-merah-fresh',
@@ -22,6 +28,7 @@ const produk = [
   {
     slug: 'nila-marinasi-original',
     image: marinasiOriginal,
+    preorder: true,
     title: 'Nila Marinasi Bumbu Original',
     desc: 'Olahan praktis siap saji dengan rendaman bumbu kuning rempah Nusantara alami. Tanpa bahan pengawet sintetik.',
     fitur: [
@@ -32,6 +39,7 @@ const produk = [
   {
     slug: 'nila-marinasi-pedas-gurih',
     image: marinasiPedas,
+    preorder: true,
     title: 'Nila Marinasi Pedas Gurih',
     desc: 'Racikan cabai segar terpilih dan rempah harum yang meresap sempurna hingga ke serat daging ikan terdalam.',
     fitur: [
@@ -41,20 +49,29 @@ const produk = [
   },
 ]
 
-function KartuProduk({ slug, image, bestSeller, title, desc, fitur }) {
+function KartuProduk({ slug, image, bestSeller, preorder, title, desc, fitur }) {
   const navigate = useNavigate()
-  const { tambah } = useKeranjang()
+  const { items, tambah } = useKeranjang()
+  const [masalahStok, setMasalahStok] = useState(null)
 
   function beli() {
     const data = cariProduk(slug)
 
-    // Produk yang punya halaman Detail: pilih berat dan layanan di sana dulu
+    // Produk yang punya halaman Detail: pilih berat di sana dulu
     if (data.detail) {
       navigate(`/produk/${slug}`)
       return
     }
 
-    // Produk lain: masukkan 1 unit ke keranjang, lalu langsung ke checkout
+    // Produk lain: cek stok (segar + marinasi dihitung bersama), lalu 1 KG ke keranjang dan checkout
+    const hasil = cekStok([
+      ...items.map(({ slug: s, kg }) => ({ slug: s, kg })),
+      { slug, kg: 1 },
+    ])
+    if (!hasil.valid) {
+      setMasalahStok(hasil.masalah)
+      return
+    }
     tambah({ id: slug, slug, varian: data.varianKeranjang, hargaPerKg: data.harga, kg: 1 })
     navigate('/checkout')
   }
@@ -64,8 +81,12 @@ function KartuProduk({ slug, image, bestSeller, title, desc, fitur }) {
       <div className="relative">
         <img src={image} alt={title} className="h-48 w-full object-cover" />
         <div className="absolute left-3 top-3 flex gap-1.5">
-          <span className="rounded bg-chateau px-2 py-0.5 font-jakarta text-[10px] font-bold text-white">
-            Tersedia
+          <span
+            className={`rounded px-2 py-0.5 font-jakarta text-[10px] font-bold text-white ${
+              preorder ? 'bg-pelorous' : 'bg-chateau'
+            }`}
+          >
+            {preorder ? 'Pre-Order' : 'Tersedia'}
           </span>
           {bestSeller && (
             <span className="rounded bg-zodiac px-2 py-0.5 font-jakarta text-[10px] font-bold text-white">
@@ -99,6 +120,8 @@ function KartuProduk({ slug, image, bestSeller, title, desc, fitur }) {
           </button>
         </div>
       </div>
+
+      {masalahStok && <PopupStok masalah={masalahStok} onTutup={() => setMasalahStok(null)} />}
     </article>
   )
 }

@@ -1,15 +1,32 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Trash2, ArrowLeft, ShieldCheck } from 'lucide-react'
+import { Trash2, ArrowLeft, ShieldCheck, Clock } from 'lucide-react'
 import { useKeranjang } from '../../context/KeranjangContext'
 import { cariProduk } from '../../data/produk'
+import { cekStok, kgMaksimal, isMarinasi, LAMA_PO_HARI } from '../../data/stok'
 import { rupiah } from '../../utils/format'
 import InputJumlah from './InputJumlah'
+import PopupStok from './PopupStok'
 
 // Lima kolom: produk | harga | jumlah | subtotal | tombol hapus
 const kolom = 'md:grid-cols-[minmax(0,2.4fr)_1fr_1.2fr_1fr_auto]'
 
 export default function TabelKeranjang() {
   const { items, ubahKg, hapus } = useKeranjang()
+  const [masalahStok, setMasalahStok] = useState(null)
+
+  // Mengubah berat satu item. Stok dicek bersama item lain (segar + marinasi satu stok).
+  // Kalau melebihi stok: tampilkan pop-up dan berat dibatasi ke jumlah maksimal.
+  function ubah(item, n) {
+    const lain = items.filter((i) => i.id !== item.id).map(({ slug, kg }) => ({ slug, kg }))
+    const hasil = cekStok([...lain, { slug: item.slug, kg: n }])
+    if (hasil.valid) {
+      ubahKg(item.id, n)
+      return
+    }
+    setMasalahStok(hasil.masalah)
+    ubahKg(item.id, kgMaksimal(item.slug, lain))
+  }
 
   return (
     <div className="rounded-2xl bg-white shadow-sm">
@@ -31,6 +48,7 @@ export default function TabelKeranjang() {
 
       {items.map((item) => {
         const produk = cariProduk(item.slug)
+        if (!produk) return null
         return (
           <div
             key={item.id}
@@ -48,6 +66,12 @@ export default function TabelKeranjang() {
               <div>
                 <p className="font-jakarta text-sm font-bold text-zodiac">{produk.nama}</p>
                 <p className="font-inter text-[10px] text-mako">Varian: {item.varian}</p>
+                {isMarinasi(item.slug) && (
+                  <span className="mt-1 inline-flex items-center gap-1 rounded bg-pelorous/15 px-1.5 py-0.5 font-jakarta text-[9px] font-bold text-pelorous">
+                    <Clock size={10} />
+                    Pre-Order {LAMA_PO_HARI} Hari
+                  </span>
+                )}
               </div>
             </div>
 
@@ -59,7 +83,7 @@ export default function TabelKeranjang() {
             <div className="w-fit rounded-full bg-zumthor px-2 py-1 md:mx-auto">
               <InputJumlah
                 nilai={item.kg}
-                onUbah={(n) => ubahKg(item.id, n)}
+                onUbah={(n) => ubah(item, n)}
                 satuan="KG"
                 kecil
                 label={`berat ${produk.nama}`}
@@ -94,6 +118,8 @@ export default function TabelKeranjang() {
           Bobot Ditimbang Tepat Sebelum Dikirim
         </span>
       </div>
+
+      {masalahStok && <PopupStok masalah={masalahStok} onTutup={() => setMasalahStok(null)} />}
     </div>
   )
 }

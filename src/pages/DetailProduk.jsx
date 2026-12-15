@@ -3,9 +3,11 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { cariProduk } from '../data/produk'
 import { useKeranjang } from '../context/KeranjangContext'
+import { cekStok } from '../data/stok'
 import GaleriProduk from '../components/Produk/GaleriProduk'
 import PilihBerat from '../components/Produk/PilihBerat'
 import EstimasiTotal from '../components/Produk/EstimasiTotal'
+import PopupStok from '../components/Produk/PopupStok'
 
 // Bagian luar: mencari produk dari alamat. Kalau tidak ada (atau tidak punya
 // halaman Detail), kembali ke katalog.
@@ -19,20 +21,32 @@ export default function DetailProduk() {
 function DetailIsi({ produk }) {
   const { slug, nama, detail } = produk
   const navigate = useNavigate()
-  const { tambah } = useKeranjang()
+  const { items, tambah } = useKeranjang()
 
   const [kg, setKg] = useState(detail.populer)
   const [jumlah, setJumlah] = useState(1)
+  const [masalahStok, setMasalahStok] = useState(null)
 
-  // Perhitungan harga (tanpa layanan tambahan)
+  // Perhitungan harga
   const paket = [...detail.eceran, ...detail.grosir].find((p) => p.kg === kg)
   const total = paket.harga * jumlah
   const kgTotal = paket.kg * jumlah
   const perKg = Math.round(paket.harga / paket.kg)
   const ringkasan = `Paket ${paket.kg} KG (${jumlah}× ${paket.kg} KG) • ${detail.varian}`
 
-  function masukkanKeranjang() {
+  // Sesuai diagram: sistem mengecek stok dulu. Berat dijumlahkan dengan isi keranjang,
+  // dan stok ikan segar + marinasi dihitung bersama.
+  function masukkan(tujuan) {
+    const hasil = cekStok([
+      ...items.map(({ slug: s, kg: k }) => ({ slug: s, kg: k })),
+      { slug, kg: kgTotal },
+    ])
+    if (!hasil.valid) {
+      setMasalahStok(hasil.masalah)
+      return
+    }
     tambah({ id: slug, slug, varian: detail.varian, hargaPerKg: perKg, kg: kgTotal })
+    navigate(tujuan)
   }
 
   return (
@@ -70,18 +84,14 @@ function DetailIsi({ produk }) {
               ringkasan={ringkasan}
               jumlah={jumlah}
               onJumlah={setJumlah}
-              onTambah={() => {
-                masukkanKeranjang()
-                navigate('/keranjang')
-              }}
-              onBeli={() => {
-                masukkanKeranjang()
-                navigate('/checkout')
-              }}
+              onTambah={() => masukkan('/keranjang')}
+              onBeli={() => masukkan('/checkout')}
             />
           </div>
         </div>
       </div>
+
+      {masalahStok && <PopupStok masalah={masalahStok} onTutup={() => setMasalahStok(null)} />}
     </div>
   )
 }

@@ -1,0 +1,45 @@
+import { cariProduk } from './produk'
+
+// Lama Pre-Order untuk varian marinasi (hari, dihitung setelah LUNAS)
+export const LAMA_PO_HARI = 1
+
+// DUMMY: sisa stok ikan (kg) per sumber stok. Nanti dari API (stokTersediaKg).
+// Ubah angka nila untuk mencoba pop-up stok.
+export const STOK_DUMMY = { nila: 40, gurame: 0, lele: 0 }
+
+// Marinasi tidak punya stok sendiri: stoknya diambil dari ikan segar yang sama (nila).
+const SUMBER = {
+  'nila-merah-fresh': 'nila',
+  'nila-marinasi-original': 'nila',
+  'nila-marinasi-pedas-gurih': 'nila',
+  'gurame-fresh': 'gurame',
+  'lele-fresh': 'lele',
+}
+
+export const sumberStok = (slug) => SUMBER[slug] ?? slug
+export const isMarinasi = (slug) => cariProduk(slug)?.kategori === 'marinasi'
+export const adaPreorder = (items) => items.some((i) => isMarinasi(i.slug))
+
+// items: [{ slug, kg }]. Berat dijumlahkan per sumber stok,
+// jadi nila segar + nila marinasi dihitung dari satu stok yang sama.
+export function cekStok(items) {
+  const perSumber = {}
+  for (const i of items) {
+    const s = sumberStok(i.slug)
+    perSumber[s] = (perSumber[s] ?? 0) + i.kg
+  }
+  const masalah = Object.entries(perSumber)
+    .filter(([s, kg]) => kg > (STOK_DUMMY[s] ?? 0))
+    .map(([s, kg]) => ({ sumber: s, diminta: kg, sisaKg: STOK_DUMMY[s] ?? 0 }))
+  return { valid: masalah.length === 0, masalah }
+}
+
+// Berat maksimal yang masih bisa dipilih untuk satu produk,
+// setelah dikurangi item lain di keranjang yang memakai stok yang sama.
+export function kgMaksimal(slug, itemsLain) {
+  const s = sumberStok(slug)
+  const dipakai = itemsLain
+    .filter((i) => sumberStok(i.slug) === s)
+    .reduce((jumlah, i) => jumlah + i.kg, 0)
+  return Math.max(1, (STOK_DUMMY[s] ?? 0) - dipakai)
+}

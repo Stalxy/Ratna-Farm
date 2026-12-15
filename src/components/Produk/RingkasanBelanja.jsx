@@ -1,8 +1,10 @@
 import { Link } from 'react-router-dom'
 import { ArrowRight, Info, CircleCheck, MessageCircle } from 'lucide-react'
 import { useKeranjang } from '../../context/KeranjangContext'
+import { adaPreorder } from '../../data/stok'
 import { rupiah } from '../../utils/format'
 import { WA_LINK } from '../../data/kontak'
+import CatatanPreorder from './CatatanPreorder'
 
 const jaminan = ['Tanpa Wajib Bikin Akun', 'Bebas Bau Tanah', 'Panen Langsung']
 
@@ -34,6 +36,8 @@ export default function RingkasanBelanja() {
           <span className="font-jakarta text-3xl font-extrabold text-zodiac">{rupiah(subtotal)}</span>
         </div>
         <p className="mt-1 text-right font-inter text-[10px] text-mako">Belum termasuk ongkos kirim</p>
+
+        {adaPreorder(items) && <CatatanPreorder className="mt-4" />}
 
         {kosong ? (
           <span className="mt-5 flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-zumthor px-4 py-3 font-jakarta text-xs font-bold text-mako">

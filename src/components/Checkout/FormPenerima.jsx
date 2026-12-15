@@ -6,9 +6,9 @@ export default function FormPenerima({ form, onChange }) {
   const waValid = form.whatsapp.replace(/\D/g, '').length >= 9
 
   return (
-    <KartuLangkah no={1} judul="Informasi Penerima" info="Tamu / Tanpa Akun">
+    <KartuLangkah judul="Informasi Penerima">
       <div className="space-y-4">
-        <Field label="Nama Lengkap Pembeli / Bisnis *" hint="Perorangan / Rumah Makan / Catering">
+        <Field label="Nama Lengkap Pembeli / Bisnis *">
           <input
             name="nama"
             value={form.nama}
@@ -38,9 +38,6 @@ export default function FormPenerima({ form, onChange }) {
             {waValid && (
               <CircleCheck size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-pelorous" />
             )}
-          </span>
-          <span className="mt-1.5 block font-inter text-[9px] text-mako">
-            Update foto penimbangan kolam dan kontak kurir akan dikirimkan otomatis ke nomor ini.
           </span>
         </Field>
 

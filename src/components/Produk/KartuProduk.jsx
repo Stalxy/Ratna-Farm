@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ShoppingBag, CircleCheck } from 'lucide-react'
 import { useKeranjang } from '../../context/KeranjangContext'
+import { cekStok, isMarinasi } from '../../data/stok'
+import PopupStok from './PopupStok'
 
 const statusInfo = {
   tersedia: { label: 'Tersedia', warna: 'bg-chateau', tombol: null },
@@ -18,16 +20,28 @@ export default function KartuProduk({ produk }) {
     highlight = [], kuantitas, hargaLabel, harga, satuan,
   } = produk
 
-  const info = statusInfo[status]
   const tersedia = status === 'tersedia'
   const MetaIkon = meta.ikon
   const [dipilih, setDipilih] = useState(kuantitas?.[0])
+  const [masalahStok, setMasalahStok] = useState(null)
+
+  // Produk marinasi yang tersedia ditandai "Pre-Order" (menggantikan lencana "Tersedia")
+  const preorder = tersedia && isMarinasi(slug)
+  const info = preorder ? { label: 'Pre-Order', warna: 'bg-pelorous' } : statusInfo[status]
 
   const navigate = useNavigate()
-  const { tambah } = useKeranjang()
+  const { items, tambah } = useKeranjang()
 
-  // Untuk produk tanpa halaman Detail: masukkan 1 unit ke keranjang lalu buka keranjang
+  // Produk tanpa halaman Detail: cek stok, lalu masukkan 1 KG ke keranjang
   function pesanLangsung() {
+    const hasil = cekStok([
+      ...items.map(({ slug: s, kg }) => ({ slug: s, kg })),
+      { slug, kg: 1 },
+    ])
+    if (!hasil.valid) {
+      setMasalahStok(hasil.masalah)
+      return
+    }
     tambah({ id: slug, slug, varian: produk.varianKeranjang, hargaPerKg: harga, kg: 1 })
     navigate('/keranjang')
   }
@@ -117,7 +131,7 @@ export default function KartuProduk({ produk }) {
               disabled
               className="cursor-not-allowed rounded-lg bg-zumthor px-4 py-2.5 font-jakarta text-[11px] font-bold text-mako"
             >
-              {info.tombol}
+              {statusInfo[status].tombol}
             </button>
           ) : produk.detail ? (
             <Link to={`/produk/${slug}`} className={tombolPesan}>
@@ -132,6 +146,8 @@ export default function KartuProduk({ produk }) {
           )}
         </div>
       </div>
+
+      {masalahStok && <PopupStok masalah={masalahStok} onTutup={() => setMasalahStok(null)} />}
     </article>
   )
 }
