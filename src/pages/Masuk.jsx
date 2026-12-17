@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
-import { Info } from 'lucide-react'
+import { Info, LogIn, CircleCheck } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import Field, { inputClass } from '../components/Checkout/Field'
 
@@ -8,7 +8,8 @@ export default function Masuk() {
   const { pengguna, masuk } = useAuth()
   const lokasi = useLocation()
   const tujuan = lokasi.state?.dari ?? '/' // kembali ke halaman asal setelah masuk
-  const [form, setForm] = useState({ email: '', password: '' })
+  const baruDaftar = lokasi.state?.baruDaftar ?? false
+  const [form, setForm] = useState({ email: lokasi.state?.email ?? '', password: '' })
   const [galat, setGalat] = useState('')
 
   // Sudah login: tidak perlu melihat halaman ini
@@ -28,11 +29,22 @@ export default function Masuk() {
   return (
     <div className="bg-zumthor px-4 py-14 md:px-8">
       <div className="mx-auto max-w-md rounded-3xl bg-white p-6 shadow-xl md:p-8">
-        <h1 className="font-jakarta text-2xl font-extrabold text-zodiac">Masuk ke Akun</h1>
-        <p className="mt-2 font-inter text-xs leading-relaxed text-mako">
-          Login bersifat opsional. Anda tetap bisa memesan tanpa akun. Dengan akun, pesanan Anda
-          tersimpan di Riwayat Pesanan.
-        </p>
+            <div className="text-center">
+          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-zodiac text-white shadow-lg">
+            <LogIn size={24} />
+          </span>
+          <h1 className="mt-4 font-jakarta text-2xl font-extrabold text-zodiac">Masuk ke Akun</h1>
+          <p className="mt-1.5 font-inter text-xs leading-relaxed text-mako">
+            Masuk untuk melihat riwayat pesanan. Belanja tanpa akun tetap bisa.
+          </p>
+        </div>
+
+            {baruDaftar && (
+          <p className="mt-5 flex items-center gap-2 rounded-xl bg-chateau/10 px-3 py-2.5 font-inter text-xs font-semibold text-chateau">
+            <CircleCheck size={15} className="shrink-0" />
+            Pendaftaran berhasil. Silakan masuk dengan akun baru Anda.
+          </p>
+        )}
 
         <form onSubmit={kirim} className="mt-6 space-y-4">
           <Field label="Email *">
@@ -43,7 +55,7 @@ export default function Masuk() {
               onChange={ubah}
               required
               autoComplete="email"
-              placeholder="nama@email.com"
+              placeholder="Nama@gmail.com"
               className={inputClass}
             />
           </Field>
@@ -75,10 +87,10 @@ export default function Masuk() {
           </button>
         </form>
 
-        <p className="mt-5 text-center font-inter text-xs text-mako">
+            <p className="mt-6 border-t border-zumthor pt-5 text-center font-inter text-xs text-mako">
           Belum punya akun?{' '}
           <Link to="/daftar" state={lokasi.state} className="font-bold text-pelorous hover:underline">
-            Daftar
+            Daftar Sekarang
           </Link>
         </p>
         <p className="mt-2 text-center font-inter text-xs text-mako">
@@ -87,16 +99,10 @@ export default function Masuk() {
           </Link>
         </p>
 
-        <div className="mt-6 rounded-xl border border-dashed border-pelorous p-3">
-          <p className="font-jakarta text-[10px] font-bold uppercase text-pelorous">
-            Akun demo (hapus saat backend terhubung)
-          </p>
-          <p className="mt-1 font-inter text-[11px] text-mako">
-            Email: <span className="font-semibold text-zodiac">user1@gmail.com</span>
-            <br />
-            Password: <span className="font-semibold text-zodiac">user12345</span>
-          </p>
-        </div>
+        {/* Akun demo: hapus baris ini saat backend terhubung */}
+        <p className="mt-4 text-center font-inter text-[11px] text-mako">
+          Akun contoh: user1@gmail.com / user12345
+        </p>
       </div>
     </div>
   )

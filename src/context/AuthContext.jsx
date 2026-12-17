@@ -50,7 +50,6 @@ export function AuthProvider({ children }) {
       return { ok: false, galat: 'Email sudah terdaftar. Silakan masuk.' }
     }
     setAkun((lama) => [...lama, { id: Date.now(), nama: nama.trim(), email: em, noWhatsapp, password }])
-    setSesi(em) // setelah mendaftar langsung masuk
     return { ok: true }
   }
 

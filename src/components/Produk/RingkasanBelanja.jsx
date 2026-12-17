@@ -6,6 +6,8 @@ import { rupiah } from '../../utils/format'
 import { WA_LINK } from '../../data/kontak'
 import CatatanPreorder from './CatatanPreorder'
 
+const jaminan = ['Tanpa Wajib Bikin Akun', 'Bebas Bau Tanah', 'Panen Langsung']
+
 export default function RingkasanBelanja() {
   const { items, subtotal } = useKeranjang()
   const kosong = items.length === 0

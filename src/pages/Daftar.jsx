@@ -1,15 +1,17 @@
 import { useState } from 'react'
-import { Link, Navigate, useLocation } from 'react-router-dom'
-import { Info } from 'lucide-react'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { Info, UserPlus, CircleCheck } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import Field, { inputClass } from '../components/Checkout/Field'
 
 export default function Daftar() {
   const { pengguna, daftar } = useAuth()
   const lokasi = useLocation()
+  const navigate = useNavigate()
   const tujuan = lokasi.state?.dari ?? '/'
   const [form, setForm] = useState({ nama: '', email: '', whatsapp: '', password: '', ulang: '' })
   const [galat, setGalat] = useState('')
+  const [berhasil, setBerhasil] = useState(false)
 
   if (pengguna) return <Navigate to={tujuan} replace />
 
@@ -30,16 +32,31 @@ export default function Daftar() {
       noWhatsapp: `+62${form.whatsapp.replace(/\D/g, '').replace(/^0/, '')}`,
       password: form.password,
     })
-    if (!hasil.ok) setGalat(hasil.galat)
+    if (!hasil.ok) {
+      setGalat(hasil.galat)
+      return
+    }
+    setBerhasil(true)
+    setTimeout(() => {
+      navigate('/masuk', {
+        replace: true,
+        state: { ...lokasi.state, baruDaftar: true, email: form.email.trim().toLowerCase() },
+      })
+    }, 1500)
   }
 
   return (
     <div className="bg-zumthor px-4 py-14 md:px-8">
       <div className="mx-auto max-w-md rounded-3xl bg-white p-6 shadow-xl md:p-8">
-        <h1 className="font-jakarta text-2xl font-extrabold text-zodiac">Daftar Akun</h1>
-        <p className="mt-2 font-inter text-xs leading-relaxed text-mako">
-          Pendaftaran bersifat opsional. Akun membuat pesanan Anda tersimpan di Riwayat Pesanan.
-        </p>
+            <div className="text-center">
+          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-zodiac text-white shadow-lg">
+            <UserPlus size={24} />
+          </span>
+          <h1 className="mt-4 font-jakarta text-2xl font-extrabold text-zodiac">Daftar Akun</h1>
+          <p className="mt-1.5 font-inter text-xs leading-relaxed text-mako">
+            Simpan semua pesanan Anda di Riwayat Pesanan. Tidak wajib untuk belanja.
+          </p>
+        </div>
 
         <form onSubmit={kirim} className="mt-6 space-y-4">
           <Field label="Nama Lengkap *">
@@ -60,7 +77,7 @@ export default function Daftar() {
               onChange={ubah}
               required
               autoComplete="email"
-              placeholder="nama@email.com"
+              placeholder="Nama@gmail.com"
               className={inputClass}
             />
           </Field>
@@ -112,11 +129,19 @@ export default function Daftar() {
             </p>
           )}
 
+                    {berhasil && (
+            <p className="flex items-center gap-2 rounded-xl bg-chateau/10 px-3 py-2.5 font-inter text-xs font-semibold text-chateau">
+              <CircleCheck size={15} className="shrink-0" />
+              Daftar akun berhasil! Mengarahkan ke halaman Masuk...
+            </p>
+          )}
+
           <button
             type="submit"
-            className="w-full rounded-xl bg-zodiac px-4 py-3 font-jakarta text-xs font-bold text-white hover:brightness-125"
+            disabled={berhasil}
+            className="w-full rounded-xl bg-zodiac px-4 py-3 font-jakarta text-xs font-bold text-white hover:brightness-125 disabled:cursor-wait disabled:opacity-60"
           >
-            Daftar
+            {berhasil ? 'Mendaftarkan...' : 'Daftar'}
           </button>
         </form>
 
