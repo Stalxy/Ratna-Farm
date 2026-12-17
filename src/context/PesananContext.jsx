@@ -5,6 +5,9 @@ const PesananContext = createContext(null)
 const KUNCI = 'ratna-farm-pesanan'
 const KUNCI_UBAH = 'ratna-farm-pesanan-ubah'
 
+// Pesanan contoh dimiliki akun demo (user1@gmail.com), supaya muncul di Riwayat akun itu
+const PEMILIK_CONTOH = 'user1@gmail.com'
+
 function baca(kunci, awal, valid) {
   try {
     const tersimpan = JSON.parse(localStorage.getItem(kunci))
@@ -30,7 +33,9 @@ export function PesananProvider({ children }) {
   }, [ubah])
 
   // Pesanan terbaru ada di atas, lalu data contoh. Perubahan ditempelkan di atasnya.
-  const semua = [...baru, ...pesananContoh].map((p) => (ubah[p.kode] ? { ...p, ...ubah[p.kode] } : p))
+  const semua = [...baru, ...pesananContoh.map((p) => ({ pemilik: PEMILIK_CONTOH, ...p }))].map((p) =>
+    ubah[p.kode] ? { ...p, ...ubah[p.kode] } : p,
+  )
 
   function tambahPesanan(pesanan) {
     setBaru((lama) => [pesanan, ...lama])

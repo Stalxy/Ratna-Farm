@@ -1,7 +1,7 @@
 import { Info, QrCode, ShoppingBag, ArrowRight, Lock, Clock } from 'lucide-react'
 import { cariProduk } from '../../data/produk'
 import { isMarinasi, LAMA_PO_HARI } from '../../data/stok'
-import { rupiah } from '../../utils/format'
+import { rupiah, fmtKg } from '../../utils/format'
 import CatatanPreorder from '../Produk/CatatanPreorder'
 
 export default function RingkasanPesanan({
@@ -23,7 +23,7 @@ export default function RingkasanPesanan({
               <div className="min-w-0 flex-1">
                 <p className="truncate font-jakarta text-[11px] font-bold text-zodiac">{produk.nama}</p>
                 <p className="font-inter text-[10px] text-mako">
-                  {item.kg} KG @ {rupiah(item.hargaPerKg)}
+                  {fmtKg(item.kg)} KG @ {rupiah(item.hargaPerKg)}
                 </p>
                 <p className="truncate font-inter text-[10px] text-pelorous">✓ {item.varian}</p>
                 {isMarinasi(item.slug) && (
@@ -45,7 +45,7 @@ export default function RingkasanPesanan({
 
       <dl className="mt-4 space-y-2 rounded-xl bg-zumthor/70 p-3 font-inter text-[11px] text-mako">
         <div className="flex justify-between">
-          <dt>Subtotal Produk ({kgTotal} KG)</dt>
+          <dt>Subtotal Produk ({fmtKg(kgTotal)} KG)</dt>
           <dd className="font-jakarta font-bold text-zodiac">{rupiah(subtotal)}</dd>
         </div>
         <div>

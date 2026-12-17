@@ -1,7 +1,12 @@
 import { cariProduk } from './produk'
+import { bulat2 } from '../utils/format'
 
 // Lama Pre-Order untuk varian marinasi (hari, dihitung setelah LUNAS)
 export const LAMA_PO_HARI = 1
+
+// Batas jumlah pesanan per produk (kg). Boleh desimal, mis. 2,5 kg.
+export const MIN_KG = 1
+export const MAKS_KG = 500
 
 // DUMMY: sisa stok ikan (kg) per sumber stok. Nanti dari API (stokTersediaKg).
 // Ubah angka nila untuk mencoba pop-up stok.
@@ -26,7 +31,7 @@ export function cekStok(items) {
   const perSumber = {}
   for (const i of items) {
     const s = sumberStok(i.slug)
-    perSumber[s] = (perSumber[s] ?? 0) + i.kg
+    perSumber[s] = bulat2((perSumber[s] ?? 0) + i.kg)
   }
   const masalah = Object.entries(perSumber)
     .filter(([s, kg]) => kg > (STOK_DUMMY[s] ?? 0))
@@ -41,5 +46,5 @@ export function kgMaksimal(slug, itemsLain) {
   const dipakai = itemsLain
     .filter((i) => sumberStok(i.slug) === s)
     .reduce((jumlah, i) => jumlah + i.kg, 0)
-  return Math.max(1, (STOK_DUMMY[s] ?? 0) - dipakai)
+  return Math.max(MIN_KG, bulat2((STOK_DUMMY[s] ?? 0) - dipakai))
 }

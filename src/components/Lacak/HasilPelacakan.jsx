@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Info, Copy, Check } from 'lucide-react'
 import { cariProduk } from '../../data/produk'
 import { totalPesanan } from '../../data/pesanan'
-import { rupiah, tanggalPanjang } from '../../utils/format'
+import { rupiah, tanggalPanjang, fmtKg } from '../../utils/format'
 import { daftarTahap, tahapDariStatus } from '../../utils/statusPesanan'
 import Linimasa from './Linimasa'
 import StatusGanda from './StatusGanda'
@@ -73,7 +73,7 @@ export default function HasilPelacakan({ pesanan }) {
           return (
             <div key={`${item.slug}-${item.varian}`} className="flex items-center gap-3 rounded-xl bg-zumthor/70 p-3">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white font-jakarta text-[10px] font-extrabold text-zodiac">
-                {item.kg}kg
+                {fmtKg(item.kg)}kg
               </span>
               <div className="min-w-0 flex-1">
                 <p className="font-jakarta text-xs font-bold text-zodiac">{produk.nama}</p>

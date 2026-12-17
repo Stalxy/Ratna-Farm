@@ -1,5 +1,6 @@
 import { Info } from 'lucide-react'
 import Modal from '../Checkout/Modal'
+import { fmtKg } from '../../utils/format'
 
 // Pop-up: "stok ikan hanya tersisa X kg (total segar + marinasi), silakan ubah jumlah"
 export default function PopupStok({ masalah, onTutup, tombol = 'Ubah Jumlah' }) {
@@ -21,11 +22,11 @@ export default function PopupStok({ masalah, onTutup, tombol = 'Ubah Jumlah' }) 
           ) : (
             <>
               Stok ikan hanya tersisa{' '}
-              <span className="font-bold text-zodiac">{m.sisaKg} kg</span> (total segar + marinasi).
+              <span className="font-bold text-zodiac">{fmtKg(m.sisaKg)} kg</span> (total segar + marinasi).
             </>
           )}{' '}
           Jumlah yang Anda pilih bersama isi keranjang adalah{' '}
-          <span className="font-bold text-zodiac">{m.diminta} kg</span>. Silakan ubah jumlah.
+          <span className="font-bold text-zodiac">{fmtKg(m.diminta)} kg</span>. Silakan ubah jumlah.
         </p>
         <button
           type="button"

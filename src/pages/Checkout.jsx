@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { useKeranjang } from '../context/KeranjangContext'
 import { usePesanan } from '../context/PesananContext'
+import { useAuth } from '../context/AuthContext'
 import { TITIK_FARM } from '../data/pengiriman'
 import { cekStok, adaPreorder } from '../data/stok'
 import { hitungJarakKm, hitungOngkir } from '../utils/ongkir'
@@ -19,11 +20,16 @@ export default function Checkout() {
   const navigate = useNavigate()
   const { items, subtotal, kosongkan } = useKeranjang()
   const { tambahPesanan } = usePesanan()
+  const { pengguna } = useAuth()
 
   // Terisi setelah tombol Buat Pesanan ditekan: { kode, total, preorder, terima }
   // Disimpan terpisah supaya pop-up pembayaran tetap benar walau keranjang sudah dikosongkan.
   const [baru, setBaru] = useState(null)
-  const [form, setForm] = useState({ nama: '', whatsapp: '', catatan: '' })
+  const [form, setForm] = useState({
+    nama: pengguna?.nama ?? '',
+    whatsapp: (pengguna?.noWhatsapp ?? '').replace(/^\+62/, ''),
+    catatan: '',
+  })  
   const [alamat, setAlamat] = useState({ alamat: '', kota: '', kodePos: '' })
   const [titik, setTitik] = useState(null) // { lat, lng } atau null
   const [titikWajib, setTitikWajib] = useState(false)
@@ -76,6 +82,7 @@ export default function Checkout() {
 
     tambahPesanan({
       kode: kodeBaru,
+      pemilik: pengguna?.email ?? null,
       dibuat: iso,
       items: items.map(({ slug, varian, hargaPerKg, kg }) => ({ slug, varian, hargaPerKg, kg })),
       ongkir: ongkir ?? 0,

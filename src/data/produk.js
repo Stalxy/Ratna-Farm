@@ -67,13 +67,13 @@ export const daftarProduk = [
     image: marinasiOriginal,
     status: 'tersedia',
     label: 'Siap Masak',
-    meta: { ikon: Package, teks: 'Isi 1 Pack (800g / 2-3 Ekor) • Kunyit & Ketumbar Asli' },
+    meta: { ikon: Package, teks: 'Dijual per kg • Kunyit & Ketumbar Asli' },
     deskripsi:
       'Ikan nila bersih siap goreng atau bakar berbumbu rempah alami original racikan tradisional tanpa pengawet sintetik.',
     highlight: ['Tinggal Goreng / Panggang Tanpa Repot'],
-    hargaLabel: 'Harga per pack',
+    hargaLabel: 'Harga per kg',
     harga: 45000,
-    satuan: '/ 800g',
+    satuan: '/ kg',
     varianKeranjang: 'Ready to Cook / Bersih Bumbu Alami',
   },
   {
@@ -83,16 +83,16 @@ export const daftarProduk = [
     image: marinasiPedas,
     status: 'tersedia',
     label: 'Siap Masak',
-    meta: { ikon: Package, teks: 'Isi 1 Pack (800g / 2-3 Ekor) • Balado Rempah Alami' },
+    meta: { ikon: Package, teks: 'Dijual per kg • Balado Rempah Alami' },
     deskripsi:
       'Ikan nila segar dibumbui balado pedas gurih kaya rempah Nusantara dengan aroma daun jeruk dan cabai segar terpilih.',
     highlight: [
       'Vacuum Seal Kedap Udara & Higienis',
       'Sangat Cocok untuk Nila Bakar Padang / Panggang',
     ],
-    hargaLabel: 'Harga per pack',
+    hargaLabel: 'Harga per kg',
     harga: 45000,
-    satuan: '/ 800g',
+    satuan: '/ kg',
     varianKeranjang: 'Ready to Cook / Balado Pedas Gurih',
   },
   {

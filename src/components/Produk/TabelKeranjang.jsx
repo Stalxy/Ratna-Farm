@@ -86,6 +86,9 @@ export default function TabelKeranjang() {
                 onUbah={(n) => ubah(item, n)}
                 satuan="KG"
                 kecil
+                desimal
+                langkah={0.5}
+                max={500}
                 label={`berat ${produk.nama}`}
               />
             </div>

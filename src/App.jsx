@@ -11,6 +11,9 @@ import DetailProduk from './pages/DetailProduk'
 import Keranjang from './pages/Keranjang'
 import Checkout from './pages/Checkout'
 import LacakPesanan from './pages/LacakPesanan'
+import Masuk from './pages/Masuk'
+import Daftar from './pages/Daftar'
+import Riwayat from './pages/Riwayat'
 
 function ScrollToTop() {
   const { pathname } = useLocation()
@@ -35,7 +38,9 @@ export default function App() {
           <Route path="/keranjang" element={<Keranjang />} />
           <Route path="/checkout" element={<Checkout />} />
           <Route path="/lacak-pesanan" element={<LacakPesanan />} />
-          {/* Menyusul: /riwayat */}
+          <Route path="/masuk" element={<Masuk />} />
+          <Route path="/daftar" element={<Daftar />} />
+          <Route path="/riwayat" element={<Riwayat />} />
         </Routes>
       </main>
       <Footer />

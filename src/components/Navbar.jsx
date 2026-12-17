@@ -3,15 +3,17 @@ import { Link, useLocation } from 'react-router-dom'
 import { ShoppingCart, Menu, X } from 'lucide-react'
 import logo from '../assets/logo.png'
 import MenuAkun from './MenuAkun'
+import { useAuth } from '../context/AuthContext'
 
 // cocok: daftar awalan alamat yang membuat menu ini menyala.
 // Menu Produk juga menyala di halaman keranjang, checkout, dan lacak pesanan.
-const menus = [
+const menuUtama = [
   { label: 'Beranda', to: '/' },
   { label: 'Tentang Bioflok', to: '/tentang-bioflok' },
   { label: 'Produk', to: '/produk', cocok: ['/produk', '/keranjang', '/checkout', '/lacak-pesanan'] },
   { label: 'Kemitraan', to: '/kemitraan' },
 ]
+const menuRiwayat = { label: 'Riwayat Transaksi', to: '/riwayat' }
 
 function linkClass(isActive, mobile) {
   const size = mobile ? 'block rounded-lg px-3 py-2' : 'rounded-full px-3 py-1'
@@ -35,6 +37,8 @@ function MenuLink({ menu, mobile, onClick }) {
 
 export default function Navbar() {
   const [open, setOpen] = useState(false)
+  const { pengguna } = useAuth()
+  const menus = pengguna ? [...menuUtama, menuRiwayat] : menuUtama
 
   return (
     <header className="sticky top-0 z-50 bg-white shadow-sm">
@@ -49,7 +53,7 @@ export default function Navbar() {
           </div>
         </Link>
 
-        <ul className="hidden items-center gap-2 md:flex">
+        <ul className="hidden items-center gap-1 md:flex">
           {menus.map((menu) => (
             <li key={menu.label}>
               <MenuLink menu={menu} />
