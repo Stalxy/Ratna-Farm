@@ -5,7 +5,7 @@ import Field, { inputClass } from './Field'
 import Modal from './Modal'
 import PetaLokasi from './PetaLokasi'
 import { dalamJabodetabek, fmtKm } from '../../utils/ongkir'
-import { cariAlamat } from '../../utils/geocode'
+import { cariAlamat, alamatDariTitik } from '../../utils/geocode'
 
 export default function FormAlamat({ alamat, onChange, onIsi, titik, onTitik, jarakKm, titikWajib }) {
   const [diluarWilayah, setDiluarWilayah] = useState(false)
@@ -15,6 +15,8 @@ export default function FormAlamat({ alamat, onChange, onIsi, titik, onTitik, ja
   // Nilai kota dan kode pos yang terakhir diisi otomatis (supaya isian manual pelanggan tidak ditimpa)
   const otomatis = useRef({ kota: '', kodePos: '' })
   const terbaru = useRef({})
+  const teksTerakhir = useRef('') // teks yang terakhir dicari, supaya tidak mencari ulang hal yang sama
+  const bacaBalik = useRef(null) // pembacaan alamat dari titik peta yang sedang berjalan
 
   // Titik di luar Jabodetabek ditolak dengan pop-up. Mengembalikan true bila titik diterima.
   function pilih(t) {
@@ -27,9 +29,28 @@ export default function FormAlamat({ alamat, onChange, onIsi, titik, onTitik, ja
     return true
   }
 
-  // Titik yang ditandai sendiri oleh pelanggan (klik peta atau lokasi saya)
-  function pilihManual(t) {
-    if (pilih(t)) setCari({ status: 'manual', nama: '' })
+  // Titik yang ditandai sendiri oleh pelanggan (klik peta atau lokasi saya).
+  // Alamat, kota, dan kode pos lalu diisi otomatis dari titik tersebut.
+  async function pilihManual(t) {
+    if (!pilih(t)) return
+    bacaBalik.current?.abort()
+    const kontrol = new AbortController()
+    bacaBalik.current = kontrol
+    setCari({ status: 'membaca', nama: '' })
+    try {
+      const hasil = await alamatDariTitik(t, kontrol.signal)
+      if (!hasil || !hasil.alamat) {
+        setCari({ status: 'manual', nama: '' })
+        return
+      }
+      // Dicatat supaya tidak dicari ulang (penanda tidak pindah dari titik pilihan)
+      otomatis.current = { kota: hasil.kota, kodePos: hasil.kodePos }
+      teksTerakhir.current = hasil.alamat.trim()
+      onIsi({ alamat: hasil.alamat, kota: hasil.kota, kodePos: hasil.kodePos })
+      setCari({ status: 'terisi', nama: '' })
+    } catch (err) {
+      if (err.name !== 'AbortError') setCari({ status: 'manual', nama: '' })
+    }
   }
 
   // Selalu simpan versi terbaru supaya pencarian di bawah tidak memakai data lama
@@ -37,25 +58,39 @@ export default function FormAlamat({ alamat, onChange, onIsi, titik, onTitik, ja
 
   // Pelanggan mengetik alamat -> setelah jeda sebentar, lokasi dicari otomatis
   // dan penanda langsung muncul di peta. Kota dan kode pos ikut terisi.
-  useEffect(() => {
-    const teks = alamat.alamat.trim()
-    if (teks.length < 8) {
+    useEffect(() => {
+    const jalan = alamat.alamat.trim()
+    const kota = alamat.kota.trim()
+    const kotaManual = kota && kota !== otomatis.current.kota ? kota : ''
+    const teks =
+      kotaManual && !jalan.toLowerCase().includes(kotaManual.toLowerCase())
+        ? `${jalan}, ${kotaManual}`
+        : jalan
+    if (jalan.length < 5) {
+      teksTerakhir.current = ''
       setCari({ status: 'diam', nama: '' })
       return
     }
+    if (teks === teksTerakhir.current) return
 
     const kontrol = new AbortController()
+    let selesai = false
     const timer = setTimeout(async () => {
+      teksTerakhir.current = teks
       setCari({ status: 'mencari', nama: '' })
       try {
         const hasil = await cariAlamat(teks, kontrol.signal)
+        selesai = true
         if (!hasil) {
           setCari({ status: 'tidak', nama: '' })
           return
         }
 
         const diterima = terbaru.current.pilih({ lat: hasil.lat, lng: hasil.lng })
-        setCari({ status: diterima ? 'ketemu' : 'luar', nama: hasil.nama })
+        setCari({
+          status: !diterima ? 'luar' : hasil.perkiraan ? 'perkiraan' : 'ketemu',
+          nama: hasil.nama,
+        })
 
         const sekarang = terbaru.current.alamat
         const data = {}
@@ -69,15 +104,19 @@ export default function FormAlamat({ alamat, onChange, onIsi, titik, onTitik, ja
         }
         if (Object.keys(data).length > 0) terbaru.current.onIsi(data)
       } catch (err) {
-        if (err.name !== 'AbortError') setCari({ status: 'gagal', nama: '' })
+        if (err.name === 'AbortError') return
+        selesai = true
+        teksTerakhir.current = ''
+        setCari({ status: 'gagal', nama: '' })
       }
     }, 900)
 
     return () => {
       clearTimeout(timer)
       kontrol.abort()
+      if (!selesai && teksTerakhir.current === teks) teksTerakhir.current = ''
     }
-  }, [alamat.alamat])
+  }, [alamat.alamat, alamat.kota])
 
   function lokasiSaya() {
     if (!navigator.geolocation) {
@@ -93,10 +132,13 @@ export default function FormAlamat({ alamat, onChange, onIsi, titik, onTitik, ja
   const pesanCari = {
     mencari: 'Mencari lokasi alamat Anda di peta...',
     ketemu: 'Lokasi ditemukan dan sudah ditandai di peta. Bila kurang tepat, klik peta untuk memindahkan penanda.',
+    perkiraan: 'Nama jalan tidak ditemukan persis, penanda dipasang di area terdekat. Klik peta untuk memindahkan ke titik yang tepat.',    
     luar: 'Alamat ini berada di luar wilayah Jabodetabek.',
     tidak: 'Alamat belum ditemukan. Tulis nama jalan dan kota lebih lengkap, atau klik peta untuk menandai sendiri.',
     gagal: 'Pencarian alamat gagal (periksa koneksi internet). Klik peta untuk menandai lokasi sendiri.',
-    manual: 'Titik ditandai manual di peta.',
+    manual: 'Titik ditandai manual di peta. Alamatnya belum terbaca, silakan tulis alamat lengkap.',
+    membaca: 'Membaca alamat dari titik di peta...',
+    terisi: 'Titik ditandai manual. Alamat, kota, dan kode pos diisi otomatis dari titik ini. Lengkapi nomor rumah bila perlu.',
   }[cari.status]
 
   return (
@@ -169,14 +211,14 @@ export default function FormAlamat({ alamat, onChange, onIsi, titik, onTitik, ja
                   : 'text-mako'
               }`}
             >
-              {cari.status === 'mencari' ? (
+              {cari.status === 'mencari' || cari.status === 'membaca' ? (
                 <RefreshCw size={12} className="mt-0.5 shrink-0 animate-spin" />
               ) : (
                 <Info size={12} className="mt-0.5 shrink-0" />
               )}
               <span>
                 {pesanCari}
-                {cari.status === 'ketemu' && cari.nama && (
+                  {(cari.status === 'ketemu' || cari.status === 'perkiraan') && cari.nama && (
                   <span className="mt-0.5 block text-[10px] text-mako/80">{cari.nama}</span>
                 )}
               </span>

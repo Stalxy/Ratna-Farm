@@ -2,7 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, Paperclip } from 'lucide-react'
 import logo from '../../assets/logo.png'
-import { menuBot, pesanAwal, balasBot } from '../../data/bot'
+import {
+  menuBot, pesanAwal, balasBot, pesanLagi, pesanSelesai, pesanTeruskan,
+  pesanMintaWa, pesanWaSalah, pesanBatal, pesanTerkirim,
+} from '../../data/bot'
+import { kirimAlertAdmin, rapikanNomorWa } from '../../utils/alertAdmin'
+import { useAuth } from '../../context/AuthContext'
 
 // Penghitung untuk memberi nomor unik pada tiap pesan (dipakai sebagai key)
 let urut = 0
@@ -18,8 +23,21 @@ function Avatar() {
   )
 }
 
-// Bubble pesan bot (putih, di kiri). Bisa berisi daftar menu dan tombol tautan.
-function GelembungBot({ pesan, onMenu, onTutup }) {
+// Tombol tindak lanjut setelah bot menjawab (sesuai diagram alur chatbot)
+const TINDAK_LANJUT = [
+  { aksi: 'lagi', label: 'Ada pertanyaan lagi' },
+  { aksi: 'admin', label: 'Minta dihubungi admin' },
+  { aksi: 'selesai', label: 'Selesai' },
+]
+
+// Bubble pesan bot (putih, di kiri). Bisa berisi daftar menu, tombol tautan,
+// dan tombol tindak lanjut.
+function GelembungBot({ pesan, onMenu, onTutup, onAksi }) {
+  const tombolLanjut = !pesan.tindakLanjut
+    ? []
+    : pesan.tindakLanjut === 'tanpa-admin'
+      ? TINDAK_LANJUT.filter((t) => t.aksi !== 'admin')
+      : TINDAK_LANJUT
   return (
     <div className="flex items-start gap-2">
       <Avatar />
@@ -69,6 +87,20 @@ function GelembungBot({ pesan, onMenu, onTutup }) {
             )}
           </div>
         )}
+
+        {tombolLanjut.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-1.5 border-t border-zumthor pt-3">
+            {tombolLanjut.map((t) => (
+              <button
+                key={t.aksi}
+                onClick={() => onAksi(t.aksi, t.label)}
+                className="rounded-full border border-pelorous px-2.5 py-1 font-inter text-[11px] font-semibold text-zodiac hover:bg-zumthor"
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   )
@@ -109,6 +141,11 @@ export default function PanelBot({ buka, onTutup }) {
   const [mengetik, setMengetik] = useState(false)
   const daftarRef = useRef(null)
   const timer = useRef(null)
+  const { pengguna } = useAuth()
+  // Alur "teruskan ke admin": null, atau { tahap: 'nama' | 'wa', pertanyaan, nama }
+  const alur = useRef(null)
+  // Pertanyaan/topik terakhir yang dijawab bot, dipakai bila pengguna minta dihubungi admin
+  const pertanyaanTerakhir = useRef('')
 
   // Bersihkan timer kalau komponen dilepas
   useEffect(() => () => clearTimeout(timer.current), [])
@@ -125,15 +162,70 @@ export default function PanelBot({ buka, onTutup }) {
     return () => cancelAnimationFrame(id)
   }, [pesan, mengetik, buka])
 
-  function kirim(isi) {
+  // Pertanyaan diteruskan ke admin. Pengguna yang sudah login tidak perlu
+  // mengisi nama dan nomor WhatsApp lagi.
+  function mulaiTeruskan(alasan, pertanyaan) {
+    if (pengguna) {
+      const data = { nama: pengguna.nama, whatsapp: pengguna.noWhatsapp, pertanyaan }
+      kirimAlertAdmin(data)
+      alur.current = null
+      return pesanTerkirim(data)
+    }
+    alur.current = { tahap: 'nama', pertanyaan }
+    return pesanTeruskan(alasan)
+  }
+
+  // Menentukan balasan bot untuk teks atau tombol dari pengguna
+  function tentukanBalasan(bersih, aksi) {
+    if (aksi === 'lagi') {
+      alur.current = null
+      return pesanLagi
+    }
+    if (aksi === 'selesai') {
+      alur.current = null
+      return pesanSelesai
+    }
+    if (aksi === 'admin') return mulaiTeruskan('minta', pertanyaanTerakhir.current || 'Minta dihubungi admin')
+
+    // Sedang dalam alur "teruskan ke admin": meminta nama, lalu nomor WhatsApp
+    if (alur.current) {
+      if (/^(batal|menu)$/i.test(bersih)) {
+        alur.current = null
+        return pesanBatal
+      }
+      if (alur.current.tahap === 'nama') {
+        alur.current = { ...alur.current, tahap: 'wa', nama: bersih }
+        return pesanMintaWa(bersih)
+      }
+      const whatsapp = rapikanNomorWa(bersih)
+      if (!whatsapp) return pesanWaSalah
+      const data = { nama: alur.current.nama, whatsapp, pertanyaan: alur.current.pertanyaan }
+      kirimAlertAdmin(data)
+      alur.current = null
+      return pesanTerkirim(data)
+    }
+
+    const hasil = balasBot(bersih)
+    if (hasil.teruskan) {
+      const pertanyaan =
+        hasil.teruskan === 'minta' ? pertanyaanTerakhir.current || 'Minta dihubungi admin' : bersih
+      return mulaiTeruskan(hasil.teruskan, pertanyaan)
+    }
+    if (hasil.topik) pertanyaanTerakhir.current = /^\d/.test(bersih) ? hasil.topik : bersih
+    return hasil
+  }
+
+  // aksi: tombol tindak lanjut yang diklik ('lagi' | 'admin' | 'selesai'), atau kosong
+  function kirim(isi, aksi) {
     const bersih = isi.trim()
     if (!bersih || mengetik) return
     setPesan((lama) => [...lama, buatPesan('user', { teks: bersih })])
     setTeks('')
     setMengetik(true)
+    const balasan = tentukanBalasan(bersih, aksi)
     // Jeda singkat supaya terasa seperti bot sedang mengetik
     timer.current = setTimeout(() => {
-      setPesan((lama) => [...lama, buatPesan('bot', balasBot(bersih))])
+      setPesan((lama) => [...lama, buatPesan('bot', balasan)])
       setMengetik(false)
     }, 600)
   }
@@ -184,7 +276,13 @@ export default function PanelBot({ buka, onTutup }) {
         <div ref={daftarRef} className="flex-1 space-y-3 overflow-y-auto p-4" style={{ minHeight: 0 }}>
           {pesan.map((p) =>
             p.dari === 'bot' ? (
-              <GelembungBot key={p.id} pesan={p} onMenu={(no) => kirim(String(no))} onTutup={onTutup} />
+              <GelembungBot
+                key={p.id}
+                pesan={p}
+                onMenu={(no) => kirim(String(no))}
+                onTutup={onTutup}
+                onAksi={(aksi, label) => kirim(label, aksi)}
+              />
             ) : (
               <GelembungUser key={p.id} pesan={p} />
             ),

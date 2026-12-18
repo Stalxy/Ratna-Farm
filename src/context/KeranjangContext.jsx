@@ -1,14 +1,18 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { MIN_KG } from '../data/stok'
 import { bulat2 } from '../utils/format'
+import { useAuth } from './AuthContext'
 
 const KeranjangContext = createContext(null)
 const KUNCI = 'ratna-farm-keranjang'
 
+// Tiap akun punya keranjang sendiri. Tamu (belum login) memakai kunci lama.
+const kunciUntuk = (email) => (email ? `${KUNCI}:${email}` : KUNCI)
+
 // Ambil isi keranjang yang tersimpan di browser (kalau ada)
-function bacaAwal() {
+function bacaAwal(kunci) {
   try {
-    const tersimpan = JSON.parse(localStorage.getItem(KUNCI))
+    const tersimpan = JSON.parse(localStorage.getItem(kunci))
     return Array.isArray(tersimpan) ? tersimpan : []
   } catch {
     return []
@@ -17,11 +21,18 @@ function bacaAwal() {
 
 export function KeranjangProvider({ children }) {
   // item: { id, slug, varian, hargaPerKg, kg }. Berat kg boleh desimal (mis. 2.5).
-  const [items, setItems] = useState(bacaAwal)
+  const { pengguna } = useAuth()
+  const kunci = kunciUntuk(pengguna?.email)
+  const [simpan, setSimpan] = useState(() => ({ kunci, items: bacaAwal(kunci) }))
+
+  // Login / logout / ganti akun -> tampilkan keranjang milik akun itu
+  if (simpan.kunci !== kunci) setSimpan({ kunci, items: bacaAwal(kunci) })
+  const items = simpan.items
+  const setItems = (ubah) => setSimpan((s) => ({ ...s, items: ubah(s.items) }))
 
   useEffect(() => {
-    localStorage.setItem(KUNCI, JSON.stringify(items))
-  }, [items])
+    localStorage.setItem(simpan.kunci, JSON.stringify(simpan.items))
+  }, [simpan])
 
   function tambah(item) {
     setItems((lama) => {
@@ -41,7 +52,7 @@ export function KeranjangProvider({ children }) {
   }
 
   function kosongkan() {
-    setItems([])
+    setItems(() => [])
   }
 
   const subtotal = Math.round(items.reduce((jumlah, i) => jumlah + i.hargaPerKg * i.kg, 0))

@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { X, QrCode, Check, Copy, Info, RefreshCw, ArrowRight } from 'lucide-react'
 import Modal from './Modal'
-import { usePesanan } from '../../context/PesananContext'
 import { SIMULASI_PEMBAYARAN } from '../../data/pembayaran'
 import { dataSetelahLunas } from '../../utils/preorder'
 import { rupiah } from '../../utils/format'
@@ -39,41 +38,36 @@ function IdPesanan({ kode }) {
   )
 }
 
-// Alur sesuai activity diagram:
-// 1. Buat transaksi QRIS (Midtrans), tampilkan kode QR beserta ID pesanan.
-// 2. Pembayaran diterima: simpan status Terbayar dan waktu lunas, hitung estimasi siap.
-//    Pembayaran gagal: simpan status Gagal, pelanggan dapat membayar ulang.
-// 3. Pelanggan memantau status pesanan dengan ID pesanan.
-// Hasil berhasil atau gagal hanya tampil setelah hasil pembayaran diterima (di sistem
-// nyata datang otomatis dari Midtrans, bukan dari tombol pelanggan).
-export default function PembayaranQris({ kode, total, isPreorder, metodeTerima, onPantau, onTutup }) {
-  const { perbaruiPesanan } = usePesanan()
+// Alur (sama untuk pelanggan login maupun tanpa login):
+// 1. Tampilkan kode QR QRIS. Pesanan belum disimpan.
+// 2. Lunas: onLunas menyimpan pesanan, ID pesanan ditampilkan.
+//    Gagal: tanpa ID, pelanggan bisa bayar ulang atau batalkan pesanan.
+// 3. Pop-up ditutup sebelum lunas (onTutup): pesanan batal, pembayaran harus diulang.
+export default function PembayaranQris({ kode, total, isPreorder, metodeTerima, onLunas, onPantau, onTutup, onBatal }) {
   const [status, setStatus] = useState('menunggu') // 'menunggu' | 'berhasil' | 'gagal'
   const [estimasi, setEstimasi] = useState('')
 
   // SIMULASI notifikasi Midtrans: pembayaran diterima
   function terima() {
     const data = dataSetelahLunas({ isPreorder, metodeTerima })
-    perbaruiPesanan(kode, data)
+    onLunas(data)
     setEstimasi(data.estimasi)
     setStatus('berhasil')
   }
 
   // SIMULASI notifikasi Midtrans: pembayaran ditolak atau kedaluwarsa
   function tolak() {
-    perbaruiPesanan(kode, { statusBayar: 'gagal' })
     setStatus('gagal')
   }
 
-  // Bayar ulang = membuat transaksi QRIS baru untuk pesanan yang sama
+  // Bayar ulang = membuat transaksi QRIS baru
   function bayarUlang() {
-    perbaruiPesanan(kode, { statusBayar: 'belum_dibayar' })
     setStatus('menunggu')
   }
 
   return (
     <>
-      {/* onTutup kosong: klik di luar kotak tidak menutup, supaya tidak keluar tanpa sengaja */}
+      {/* Klik di luar kotak tidak menutup, supaya tidak keluar tanpa sengaja */}
       <Modal onTutup={() => {}} lebar={360}>
         {status === 'menunggu' && (
           <div className="p-5">
@@ -84,10 +78,6 @@ export default function PembayaranQris({ kode, total, isPreorder, metodeTerima, 
               </button>
             </div>
 
-            <div className="mt-4">
-              <IdPesanan kode={kode} />
-            </div>
-
             <div className="mt-4 text-center">
               <p className="font-jakarta text-[11px] font-bold uppercase tracking-wide text-mako">
                 Total Tagihan
@@ -95,10 +85,15 @@ export default function PembayaranQris({ kode, total, isPreorder, metodeTerima, 
               <p className="font-jakarta text-3xl font-extrabold text-zodiac">{rupiah(total)}</p>
             </div>
 
-            {/* Placeholder kode QR. Nanti diganti kode QR dari Midtrans */}
             <div className="mx-auto mt-4 flex h-52 w-52 items-center justify-center rounded-2xl bg-zumthor text-zodiac">
               <QrCode size={150} strokeWidth={1.2} />
             </div>
+
+            <p className="mt-4 flex items-start gap-1.5 rounded-lg bg-zumthor px-3 py-2 font-inter text-[11px] leading-relaxed text-mako">
+              <Info size={13} className="mt-0.5 shrink-0 text-pelorous" />
+              Selesaikan pembayaran di sini. ID pesanan muncul setelah lunas. Jika pop-up ditutup
+              sebelum membayar, pesanan batal dan pembayaran harus diulang.
+            </p>
           </div>
         )}
 
@@ -107,7 +102,7 @@ export default function PembayaranQris({ kode, total, isPreorder, metodeTerima, 
             <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-chateau text-white">
               <Check size={30} strokeWidth={3} />
             </span>
-            <h3 className="mt-4 font-jakarta text-xl font-extrabold text-zodiac">Pembayaran Berhasil</h3>
+            <h3 className="mt-4 font-jakarta text-xl font-extrabold text-zodiac">Pembayaran Berhasil!</h3>
 
             <div className="mt-4">
               <IdPesanan kode={kode} />
@@ -143,13 +138,8 @@ export default function PembayaranQris({ kode, total, isPreorder, metodeTerima, 
             </span>
             <h3 className="mt-4 font-jakarta text-xl font-extrabold text-zodiac">Pembayaran Gagal</h3>
             <p className="mt-1.5 font-inter text-[13px] leading-relaxed text-mako">
-              Pembayaran ditolak atau kedaluwarsa. Pesanan Anda tetap tersimpan, silakan buat
-              pembayaran ulang.
+              Pembayaran ditolak atau kedaluwarsa. Pesanan belum dibuat, silakan bayar ulang.
             </p>
-
-            <div className="mt-4">
-              <IdPesanan kode={kode} />
-            </div>
 
             <button
               type="button"
@@ -161,16 +151,16 @@ export default function PembayaranQris({ kode, total, isPreorder, metodeTerima, 
             </button>
             <button
               type="button"
-              onClick={onPantau}
+              onClick={onBatal}
               className="mt-2 w-full rounded-lg bg-zumthor px-4 py-2.5 font-jakarta text-xs font-bold text-zodiac hover:bg-pelorous/20"
             >
-              Pantau Pesanan
+              Batalkan Pesanan
             </button>
           </div>
         )}
       </Modal>
 
-      {/* Panel simulasi di luar pop-up, hanya untuk demo tanpa Midtrans. Hapus saat terhubung. */}
+      {/* Panel simulasi, hanya untuk demo tanpa Midtrans. Hapus saat terhubung. */}
       {status === 'menunggu' && SIMULASI_PEMBAYARAN && (
         <div
           style={{ position: 'fixed', left: '50%', bottom: 16, transform: 'translateX(-50%)', zIndex: 70 }}

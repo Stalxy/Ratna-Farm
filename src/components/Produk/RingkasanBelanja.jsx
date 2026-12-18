@@ -1,12 +1,9 @@
 import { Link } from 'react-router-dom'
-import { ArrowRight, Info, CircleCheck, MessageCircle } from 'lucide-react'
+import { ArrowRight, Info } from 'lucide-react'
 import { useKeranjang } from '../../context/KeranjangContext'
 import { adaPreorder } from '../../data/stok'
 import { rupiah } from '../../utils/format'
-import { WA_LINK } from '../../data/kontak'
 import CatatanPreorder from './CatatanPreorder'
-
-const jaminan = ['Tanpa Wajib Bikin Akun', 'Bebas Bau Tanah', 'Panen Langsung']
 
 export default function RingkasanBelanja() {
   const { items, subtotal } = useKeranjang()
@@ -52,33 +49,6 @@ export default function RingkasanBelanja() {
             <ArrowRight size={14} />
           </Link>
         )}
-
-        <ul className="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-1">
-          {jaminan.map((j) => (
-            <li key={j} className="flex items-center gap-1 font-inter text-[9px] font-medium text-zodiac">
-              <CircleCheck size={11} className="text-pelorous" />
-              {j}
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      <div className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-sm">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-chateau text-white">
-          <MessageCircle size={16} />
-        </span>
-        <div className="flex-1">
-          <p className="font-jakarta text-xs font-bold text-zodiac">Pesan Skala Besar &gt;50 KG?</p>
-          <p className="font-inter text-[10px] text-mako">Dapatkan diskon mitra / resto</p>
-        </div>
-        <a
-          href={WA_LINK}
-          target="_blank"
-          rel="noreferrer"
-          className="rounded-lg bg-chateau px-3 py-1.5 font-jakarta text-[10px] font-bold text-white hover:brightness-110"
-        >
-          WhatsApp
-        </a>
       </div>
     </aside>
   )

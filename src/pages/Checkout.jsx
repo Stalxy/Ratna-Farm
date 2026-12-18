@@ -35,6 +35,7 @@ export default function Checkout() {
   const [titikWajib, setTitikWajib] = useState(false)
   const [terima, setTerima] = useState('diantar') // 'diantar' | 'ambil'
   const [masalahStok, setMasalahStok] = useState(null)
+  const [dibatalkan, setDibatalkan] = useState(false) // pop-up pembayaran ditutup sebelum lunas
 
   // Keranjang kosong -> kembali ke Keranjang. Tidak berlaku setelah pesanan dibuat
   // (saat itu keranjang memang sengaja dikosongkan).
@@ -66,6 +67,7 @@ export default function Checkout() {
   function buatPesanan(e) {
     e.preventDefault()
     if (baru) return
+    setDibatalkan(false)
     if (diantar && !titik) {
       setTitikWajib(true)
       return
@@ -80,7 +82,7 @@ export default function Checkout() {
     const kodeBaru = `RF-${Math.floor(10000 + Math.random() * 90000)}`
     const iso = new Date().toISOString()
 
-    tambahPesanan({
+    const pesanan = {
       kode: kodeBaru,
       pemilik: pengguna?.email ?? null,
       dibuat: iso,
@@ -103,9 +105,28 @@ export default function Checkout() {
           : 'Ambil sendiri di Kolam Ratna Farm',
         catatan: form.catatan,
       },
-      lokasi: diantar ? { ...titik, kota: alamat.kota, kodePos: alamat.kodePos } : null,
-    })
-    setBaru({ kode: kodeBaru, total, preorder, terima })
+        lokasi: diantar ? { ...titik, kota: alamat.kota, kodePos: alamat.kodePos } : null,
+    }
+    setBaru({ kode: kodeBaru, total, preorder, terima, pesanan })
+  }
+
+  // Pembayaran lunas: baru sekarang pesanan disimpan (masuk Riwayat bila login)
+  function lunas(dataLunas) {
+    tambahPesanan({ ...baru.pesanan, ...dataLunas })
+  }
+
+  // Pop-up ditutup sebelum lunas: pesanan tidak disimpan, keranjang tetap,
+  // pelanggan harus menekan Buat Pesanan lagi untuk mengulang pembayaran.
+  function batalBayar() {
+    setBaru(null)
+    setDibatalkan(true)
+  }
+
+  // Tombol "Batalkan Pesanan" di layar gagal: pesanan batal, kembali ke halaman Produk.
+  // Isi keranjang tetap disimpan.
+  function batalPesanan() {
+    navigate('/produk')
+    setBaru(null)
   }
 
   // Pantau status pesanan: pindah ke halaman Lacak dulu, baru keranjang dikosongkan
@@ -124,9 +145,16 @@ export default function Checkout() {
           Checkout Pesanan
         </h1>
         <p className="mt-2 max-w-xl font-inter text-sm leading-relaxed text-mako">
-          Isi data pengiriman Anda. ID pesanan diterbitkan otomatis setelah Anda menekan Buat
-          Pesanan, tanpa registrasi akun.
+          Isi data pengiriman Anda. ID pesanan diterbitkan setelah pembayaran lunas, tanpa
+          registrasi akun.
         </p>
+
+        {dibatalkan && (
+          <p className="mt-4 max-w-xl rounded-xl bg-thunderbird/10 px-4 py-3 font-inter text-xs font-semibold text-thunderbird">
+            Pembayaran dibatalkan, pesanan belum dibuat. Tekan Buat Pesanan untuk mengulang
+            pembayaran.
+          </p>
+        )}
 
         <form onSubmit={buatPesanan} className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
           <div className="space-y-6">
@@ -164,8 +192,10 @@ export default function Checkout() {
           total={baru.total}
           isPreorder={baru.preorder}
           metodeTerima={baru.terima}
+          onLunas={lunas}
           onPantau={pantau}
-          onTutup={pantau}
+          onTutup={batalBayar}
+          onBatal={batalPesanan}
         />
       )}
 

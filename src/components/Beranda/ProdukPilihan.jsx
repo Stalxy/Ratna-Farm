@@ -80,17 +80,18 @@ function KartuProduk({ slug, image, bestSeller, preorder, title, desc, fitur }) 
     <article className="flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm">
       <div className="relative">
         <img src={image} alt={title} className="h-48 w-full object-cover" />
+                {/* Bayangan gelap tipis di atas foto supaya label mudah dibaca */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-linear-to-b from-black/45 to-transparent" />
         <div className="absolute left-3 top-3 flex gap-1.5">
           <span
-            className={`rounded px-2 py-0.5 font-jakarta text-[10px] font-bold text-white ${
+            className={`rounded-full px-3 py-1 font-jakarta text-xs font-extrabold text-white shadow-lg ring-2 ring-white ${
               preorder ? 'bg-pelorous' : 'bg-chateau'
             }`}
           >
             {preorder ? 'Pre-Order' : 'Tersedia'}
           </span>
           {bestSeller && (
-            <span className="rounded bg-zodiac px-2 py-0.5 font-jakarta text-[10px] font-bold text-white">
-              Best Seller
+          <span className="rounded-full bg-zodiac px-3 py-1 font-jakarta text-xs font-extrabold text-white shadow-lg ring-2 ring-white">              Best Seller
             </span>
           )}
         </div>

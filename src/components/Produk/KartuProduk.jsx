@@ -54,14 +54,15 @@ export default function KartuProduk({ produk }) {
           alt={nama}
           className={`h-44 w-full object-cover ${tersedia ? '' : 'grayscale'}`}
         />
+                {/* Bayangan gelap tipis di atas foto supaya label mudah dibaca */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-linear-to-b from-black/45 to-transparent" />
         <span
-          className={`absolute left-3 top-3 rounded px-2 py-0.5 font-jakarta text-[9px] font-bold text-white ${info.warna}`}
+          className={`absolute left-3 top-3 rounded-full px-3 py-1 font-jakarta text-xs font-extrabold text-white shadow-lg ring-2 ring-white ${info.warna}`}
         >
           {info.label}
         </span>
         {label && (
-          <span className="absolute right-3 top-3 rounded bg-zodiac px-2 py-0.5 font-jakarta text-[9px] font-bold text-white">
-            {label}
+          <span className="absolute right-3 top-3 rounded-full bg-zodiac px-3 py-1 font-jakarta text-xs font-extrabold text-white shadow-lg ring-2 ring-white">            {label}
           </span>
         )}
       </div>
