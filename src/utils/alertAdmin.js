@@ -21,11 +21,13 @@ export function teksAlert({ nama, whatsapp, pertanyaan }) {
   ].join('\n')
 }
 
-export function kirimAlertAdmin({ nama, whatsapp, pertanyaan }) {
+export function kirimAlertAdmin({ nama, whatsapp, pertanyaan, alasan }) {
   const alert = {
     nama,
     whatsapp,
     pertanyaan,
+    // 'minta' = pengunjung minta dihubungi, selain itu = pertanyaan tidak terjawab bot
+    alasan: alasan === 'minta' ? 'MINTA_DIHUBUNGI' : 'TIDAK_TERJAWAB',
     waktu: new Date().toISOString(),
     teks: teksAlert({ nama, whatsapp, pertanyaan }),
   }
@@ -37,5 +39,7 @@ export function kirimAlertAdmin({ nama, whatsapp, pertanyaan }) {
   }
   localStorage.setItem(KUNCI, JSON.stringify([alert, ...(Array.isArray(lama) ? lama : [])]))
   console.info(`[Simulasi] Alert WhatsApp ke admin:\n${alert.teks}`)
+  // Beri tahu panel admin bahwa ada alert baru (menu Alert Calon Mitra)
+  window.dispatchEvent(new Event('ratna-farm-alert-baru'))
   return alert
 }

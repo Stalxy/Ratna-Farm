@@ -166,12 +166,12 @@ export default function PanelBot({ buka, onTutup }) {
   // mengisi nama dan nomor WhatsApp lagi.
   function mulaiTeruskan(alasan, pertanyaan) {
     if (pengguna) {
-      const data = { nama: pengguna.nama, whatsapp: pengguna.noWhatsapp, pertanyaan }
+      const data = { nama: pengguna.nama, whatsapp: pengguna.noWhatsapp, pertanyaan, alasan }
       kirimAlertAdmin(data)
       alur.current = null
       return pesanTerkirim(data)
     }
-    alur.current = { tahap: 'nama', pertanyaan }
+    alur.current = { tahap: 'nama', pertanyaan, alasan }
     return pesanTeruskan(alasan)
   }
 
@@ -199,7 +199,7 @@ export default function PanelBot({ buka, onTutup }) {
       }
       const whatsapp = rapikanNomorWa(bersih)
       if (!whatsapp) return pesanWaSalah
-      const data = { nama: alur.current.nama, whatsapp, pertanyaan: alur.current.pertanyaan }
+      const data = { nama: alur.current.nama, whatsapp, pertanyaan: alur.current.pertanyaan, alasan: alur.current.alasan }
       kirimAlertAdmin(data)
       alur.current = null
       return pesanTerkirim(data)
