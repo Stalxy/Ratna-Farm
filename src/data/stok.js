@@ -22,6 +22,11 @@ const SUMBER = {
 }
 
 export const sumberStok = (slug) => SUMBER[slug] ?? slug
+
+// Mengisi sisa stok dari backend (dipanggil di main.jsx setelah GET /api/produk)
+export function aturStok(slug, kg) {
+  if (kg != null && !Number.isNaN(Number(kg))) STOK_DUMMY[sumberStok(slug)] = Number(kg)
+}
 export const isMarinasi = (slug) => cariProduk(slug)?.kategori === 'marinasi'
 export const adaPreorder = (items) => items.some((i) => isMarinasi(i.slug))
 

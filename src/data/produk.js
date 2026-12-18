@@ -128,3 +128,37 @@ export const daftarProduk = [
 export function cariProduk(slug) {
   return daftarProduk.find((p) => p.slug === slug)
 }
+// Menimpa data contoh di atas dengan data dari backend (GET /api/produk).
+// Data tampilan yang tidak dikirim backend (ikon, galeri, teks detail) tetap memakai
+// data contoh. Produk baru dari backend yang belum ada di sini ditambahkan dengan tampilan dasar.
+// Dipanggil sekali di main.jsx sebelum website ditampilkan.
+export function terapkanDataApi(daftarApi) {
+  for (const api of daftarApi) {
+    const isi = Object.fromEntries(Object.entries(api).filter(([, v]) => v !== undefined && v !== null))
+    delete isi.stokKg
+    delete isi.grosir
+    const lokal = cariProduk(api.slug)
+
+    if (lokal) {
+      Object.assign(lokal, isi)
+      // Tabel harga eceran di halaman Detail ikut harga terbaru
+      if (lokal.detail && api.harga != null) {
+        lokal.detail.eceran = lokal.detail.eceran.map(({ kg }) => ({ kg, harga: kg * api.harga }))
+      }
+      if (lokal.detail && Array.isArray(api.grosir) && api.grosir.length > 0) {
+        lokal.detail.grosir = api.grosir
+      }
+    } else {
+      daftarProduk.push({
+        kategori: 'lainnya',
+        status: 'tersedia',
+        meta: { ikon: Package, teks: 'Dijual per kg' },
+        deskripsi: '',
+        highlight: [],
+        hargaLabel: 'Harga',
+        satuan: '/ kg',
+        ...isi,
+      })
+    }
+  }
+}
