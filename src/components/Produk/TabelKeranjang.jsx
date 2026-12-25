@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { Trash2, ArrowLeft, ShieldCheck, Clock } from 'lucide-react'
 import { useKeranjang } from '../../context/KeranjangContext'
 import { cariProduk } from '../../data/produk'
-import { cekStok, kgMaksimal, isMarinasi, LAMA_PO_HARI } from '../../data/stok'
+import { cekStok, kgMaksimal, isMarinasi, LAMA_PO_HARI, KELIPATAN_KG } from '../../data/stok'
 import { rupiah } from '../../utils/format'
 import InputJumlah from './InputJumlah'
 import PopupStok from './PopupStok'
@@ -25,7 +25,7 @@ export default function TabelKeranjang() {
       return
     }
     setMasalahStok(hasil.masalah)
-    ubahKg(item.id, kgMaksimal(item.slug, lain))
+    if (!hasil.masalah[0].produkHabis) ubahKg(item.id, kgMaksimal(item.slug, lain))
   }
 
   return (
@@ -87,7 +87,7 @@ export default function TabelKeranjang() {
                 satuan="KG"
                 kecil
                 desimal
-                langkah={0.5}
+                langkah={KELIPATAN_KG}
                 max={500}
                 label={`berat ${produk.nama}`}
               />

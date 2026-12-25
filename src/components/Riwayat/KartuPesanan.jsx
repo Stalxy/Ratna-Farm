@@ -22,7 +22,8 @@ export default function KartuPesanan({ pesanan }) {
   function beliLagi() {
     items.forEach((i) => {
       const produk = cariProduk(i.slug)
-      tambah({ id: i.slug, slug: i.slug, varian: i.varian, hargaPerKg: produk?.harga ?? i.hargaPerKg, kg: i.kg })
+      if (!produk) return // produk sudah dihapus
+      tambah({ id: i.slug, slug: i.slug, varian: i.varian, hargaPerKg: produk.harga, kg: i.kg })
     })
     navigate('/keranjang')
   }

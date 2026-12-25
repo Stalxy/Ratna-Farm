@@ -19,7 +19,7 @@ import PopupStok from '../components/Produk/PopupStok'
 export default function Checkout() {
   const navigate = useNavigate()
   const { items, subtotal, kosongkan } = useKeranjang()
-  const { tambahPesanan } = usePesanan()
+  const { tambahPesanan, perbaruiPesanan } = usePesanan()
   const { pengguna } = useAuth()
 
   // Terisi setelah tombol Buat Pesanan ditekan: { kode, total, preorder, terima }
@@ -62,8 +62,8 @@ export default function Checkout() {
     setAlamat((a) => ({ ...a, ...data }))
   }
 
-  // Klik "Buat Pesanan" (sesuai diagram): cek ulang stok, simpan pesanan, terbitkan ID,
-  // tandai Pre-Order bila ada marinasi, lalu tampilkan QRIS beserta ID pesanan.
+  // Klik "Buat Pesanan" (sesuai diagram): cek ulang stok, catat pesanan (Baru, Belum Dibayar),
+  // tandai Pre-Order bila ada marinasi, lalu tampilkan QRIS. ID ditampilkan setelah lunas.
   function buatPesanan(e) {
     e.preventDefault()
     if (baru) return
@@ -107,22 +107,28 @@ export default function Checkout() {
       },
         lokasi: diantar ? { ...titik, kota: alamat.kota, kodePos: alamat.kodePos } : null,
     }
-    setBaru({ kode: kodeBaru, total, preorder, terima, pesanan })
+    tambahPesanan(pesanan)
+    setBaru({ kode: kodeBaru, total, preorder, terima })
   }
 
-  // Pembayaran lunas: baru sekarang pesanan disimpan (masuk Riwayat bila login)
+  // Pembayaran lunas: status bayar pesanan menjadi Terbayar, lengkap dengan waktu lunas
   function lunas(dataLunas) {
-    tambahPesanan({ ...baru.pesanan, ...dataLunas })
+    perbaruiPesanan(baru.kode, dataLunas)
   }
 
-  // Pop-up ditutup sebelum lunas: pesanan tidak disimpan, keranjang tetap,
+  // Pembayaran ditolak atau kedaluwarsa: status bayar menjadi Gagal
+  function gagalBayar() {
+    perbaruiPesanan(baru.kode, { statusBayar: 'gagal' })
+  }
+
+  // Pop-up ditutup sebelum lunas: pesanan tetap Belum Dibayar (tidak diproses), keranjang tetap,
   // pelanggan harus menekan Buat Pesanan lagi untuk mengulang pembayaran.
   function batalBayar() {
     setBaru(null)
     setDibatalkan(true)
   }
 
-  // Tombol "Batalkan Pesanan" di layar gagal: pesanan batal, kembali ke halaman Produk.
+  // Tombol "Batalkan Pesanan" di layar gagal: kembali ke halaman Produk.
   // Isi keranjang tetap disimpan.
   function batalPesanan() {
     navigate('/produk')
@@ -145,7 +151,7 @@ export default function Checkout() {
           Checkout Pesanan
         </h1>
         <p className="mt-2 max-w-xl font-inter text-sm leading-relaxed text-mako">
-          Isi data pengiriman Anda. ID pesanan diterbitkan setelah pembayaran lunas, tanpa
+          Isi data pengiriman Anda. ID pesanan ditampilkan setelah pembayaran lunas, tanpa
           registrasi akun.
         </p>
 
@@ -193,6 +199,7 @@ export default function Checkout() {
           isPreorder={baru.preorder}
           metodeTerima={baru.terima}
           onLunas={lunas}
+          onGagal={gagalBayar}
           onPantau={pantau}
           onTutup={batalBayar}
           onBatal={batalPesanan}

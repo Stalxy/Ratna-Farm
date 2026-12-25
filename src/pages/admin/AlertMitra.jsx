@@ -64,7 +64,7 @@ function KartuAlert({ a, onTindak }) {
           {a.pesan.map((m, i) => (
             <li key={i} className={`flex ${m.pengirim === 'CHATBOT' ? 'justify-end' : ''}`}>
               <p
-                className={`max-w-[85%] rounded-xl px-3 py-2 font-inter text-xs ${
+                className={`max-w-[85%] whitespace-pre-line rounded-xl px-3 py-2 font-inter text-xs ${
                   m.pengirim === 'CHATBOT' ? 'bg-zodiac text-white' : 'bg-white text-zodiac'
                 }`}
               >

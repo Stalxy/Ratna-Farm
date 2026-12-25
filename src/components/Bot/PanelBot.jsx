@@ -8,10 +8,19 @@ import {
 } from '../../data/bot'
 import { kirimAlertAdmin, rapikanNomorWa } from '../../utils/alertAdmin'
 import { useAuth } from '../../context/AuthContext'
+import { useAdmin } from '../../context/AdminContext'
 
 // Penghitung untuk memberi nomor unik pada tiap pesan (dipakai sebagai key)
 let urut = 0
-const buatPesan = (dari, isi) => ({ id: ++urut, dari, ...isi })
+const buatPesan = (dari, isi) => ({ id: ++urut, dari, waktu: new Date().toISOString(), ...isi })
+
+// Isi chat dalam bentuk yang disimpan di alert panel admin
+const susunPercakapan = (daftar) =>
+  daftar.map((p) => ({
+    pengirim: p.dari === 'bot' ? 'CHATBOT' : 'CALON_MITRA',
+    isi: p.teks,
+    waktu: p.waktu,
+  }))
 
 function Avatar() {
   return (
@@ -142,6 +151,7 @@ export default function PanelBot({ buka, onTutup }) {
   const daftarRef = useRef(null)
   const timer = useRef(null)
   const { pengguna } = useAuth()
+  const { faq } = useAdmin()
   // Alur "teruskan ke admin": null, atau { tahap: 'nama' | 'wa', pertanyaan, nama }
   const alur = useRef(null)
   // Pertanyaan/topik terakhir yang dijawab bot, dipakai bila pengguna minta dihubungi admin
@@ -164,9 +174,9 @@ export default function PanelBot({ buka, onTutup }) {
 
   // Pertanyaan diteruskan ke admin. Pengguna yang sudah login tidak perlu
   // mengisi nama dan nomor WhatsApp lagi.
-  function mulaiTeruskan(alasan, pertanyaan) {
+  function mulaiTeruskan(alasan, pertanyaan, percakapan) {
     if (pengguna) {
-      const data = { nama: pengguna.nama, whatsapp: pengguna.noWhatsapp, pertanyaan, alasan }
+      const data = { nama: pengguna.nama, whatsapp: pengguna.noWhatsapp, pertanyaan, alasan, percakapan }
       kirimAlertAdmin(data)
       alur.current = null
       return pesanTerkirim(data)
@@ -176,7 +186,7 @@ export default function PanelBot({ buka, onTutup }) {
   }
 
   // Menentukan balasan bot untuk teks atau tombol dari pengguna
-  function tentukanBalasan(bersih, aksi) {
+  function tentukanBalasan(bersih, aksi, percakapan) {
     if (aksi === 'lagi') {
       alur.current = null
       return pesanLagi
@@ -185,7 +195,9 @@ export default function PanelBot({ buka, onTutup }) {
       alur.current = null
       return pesanSelesai
     }
-    if (aksi === 'admin') return mulaiTeruskan('minta', pertanyaanTerakhir.current || 'Minta dihubungi admin')
+    if (aksi === 'admin') {
+      return mulaiTeruskan('minta', pertanyaanTerakhir.current || 'Minta dihubungi admin', percakapan)
+    }
 
     // Sedang dalam alur "teruskan ke admin": meminta nama, lalu nomor WhatsApp
     if (alur.current) {
@@ -199,17 +211,18 @@ export default function PanelBot({ buka, onTutup }) {
       }
       const whatsapp = rapikanNomorWa(bersih)
       if (!whatsapp) return pesanWaSalah
-      const data = { nama: alur.current.nama, whatsapp, pertanyaan: alur.current.pertanyaan, alasan: alur.current.alasan }
+      const { nama, pertanyaan, alasan } = alur.current
+      const data = { nama, whatsapp, pertanyaan, alasan, percakapan }
       kirimAlertAdmin(data)
       alur.current = null
       return pesanTerkirim(data)
     }
 
-    const hasil = balasBot(bersih)
+    const hasil = balasBot(bersih, faq)
     if (hasil.teruskan) {
       const pertanyaan =
         hasil.teruskan === 'minta' ? pertanyaanTerakhir.current || 'Minta dihubungi admin' : bersih
-      return mulaiTeruskan(hasil.teruskan, pertanyaan)
+      return mulaiTeruskan(hasil.teruskan, pertanyaan, percakapan)
     }
     if (hasil.topik) pertanyaanTerakhir.current = /^\d/.test(bersih) ? hasil.topik : bersih
     return hasil
@@ -219,10 +232,11 @@ export default function PanelBot({ buka, onTutup }) {
   function kirim(isi, aksi) {
     const bersih = isi.trim()
     if (!bersih || mengetik) return
-    setPesan((lama) => [...lama, buatPesan('user', { teks: bersih })])
+    const pesanUser = buatPesan('user', { teks: bersih })
+    setPesan((lama) => [...lama, pesanUser])
     setTeks('')
     setMengetik(true)
-    const balasan = tentukanBalasan(bersih, aksi)
+    const balasan = tentukanBalasan(bersih, aksi, susunPercakapan([...pesan, pesanUser]))
     // Jeda singkat supaya terasa seperti bot sedang mengetik
     timer.current = setTimeout(() => {
       setPesan((lama) => [...lama, buatPesan('bot', balasan)])

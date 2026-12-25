@@ -1,5 +1,7 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { Info, Copy, Check } from 'lucide-react'
+import { usePesanan } from '../../context/PesananContext'
 import { cariProduk } from '../../data/produk'
 import { totalPesanan } from '../../data/pesanan'
 import { rupiah, tanggalPanjang, fmtKg } from '../../utils/format'
@@ -11,6 +13,8 @@ import PembayaranQris from '../Checkout/PembayaranQris'
 import CatatanPreorder from '../Produk/CatatanPreorder'
 
 export default function HasilPelacakan({ pesanan }) {
+  const navigate = useNavigate()
+  const { perbaruiPesanan } = usePesanan()
   const [bayar, setBayar] = useState(false)
   const [tersalin, setTersalin] = useState(false)
 
@@ -76,7 +80,7 @@ export default function HasilPelacakan({ pesanan }) {
                 {fmtKg(item.kg)}kg
               </span>
               <div className="min-w-0 flex-1">
-                <p className="font-jakarta text-xs font-bold text-zodiac">{produk.nama}</p>
+                <p className="font-jakarta text-xs font-bold text-zodiac">{produk?.nama ?? item.slug}</p>
                 <p className="font-inter text-[9px] text-mako">{item.varian}</p>
               </div>
               <p className="font-jakarta text-xs font-bold text-zodiac">{rupiah(item.hargaPerKg * item.kg)}</p>
@@ -152,8 +156,11 @@ export default function HasilPelacakan({ pesanan }) {
           total={total}
           isPreorder={isPreorder === true}
           metodeTerima={metodeTerima}
+          onLunas={(dataLunas) => perbaruiPesanan(kode, dataLunas)}
+          onGagal={() => perbaruiPesanan(kode, { statusBayar: 'gagal' })}
           onPantau={() => setBayar(false)}
           onTutup={() => setBayar(false)}
+          onBatal={() => navigate('/produk')}
         />
       )}
     </section>

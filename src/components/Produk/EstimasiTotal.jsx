@@ -1,9 +1,9 @@
-import { ShoppingCart, CreditCard } from 'lucide-react'
+import { ShoppingCart } from 'lucide-react'
 import { rupiah } from '../../utils/format'
 import InputJumlah from './InputJumlah'
 
 export default function EstimasiTotal({
-  total, perKg, ringkasan, jumlah, onJumlah, onTambah, onBeli,
+  total, perKg, ringkasan, jumlah, onJumlah, onTambah,
 }) {
   return (
     <div className="rounded-2xl bg-white p-5 shadow-sm">
@@ -28,20 +28,13 @@ export default function EstimasiTotal({
         </div>
       </div>
 
-      <div className="mt-5 grid gap-3 sm:grid-cols-2">
+      <div className="mt-5 grid">
         <button
           onClick={onTambah}
           className="flex items-center justify-center gap-2 rounded-lg bg-zodiac px-4 py-3 font-jakarta text-xs font-bold text-white hover:brightness-125"
         >
           <ShoppingCart size={14} />
           Tambah Ke Keranjang
-        </button>
-        <button
-          onClick={onBeli}
-          className="flex items-center justify-center gap-2 rounded-lg bg-zodiac px-4 py-3 font-jakarta text-xs font-bold text-white hover:brightness-125"
-        >
-          <CreditCard size={14} />
-          Beli Langsung / Checkout
         </button>
       </div>
     </div>

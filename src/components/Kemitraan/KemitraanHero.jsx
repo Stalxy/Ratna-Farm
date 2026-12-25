@@ -1,4 +1,4 @@
-import { ArrowRight, MessageSquareText } from 'lucide-react'
+import { MessageSquareText } from 'lucide-react'
 import heroKolam from '../../assets/beranda/hero-kolam.jpg'
 import { WA_LINK } from '../../data/kontak'
 
@@ -27,13 +27,6 @@ export default function KemitraanHero() {
         </div>
 
         <div className="mt-10 flex flex-wrap gap-3">
-          <a
-            href="#formulir"
-            className="flex items-center gap-2 rounded-lg bg-zodiac px-5 py-2.5 font-jakarta text-xs font-bold text-white ring-1 ring-white/30 hover:brightness-125"
-          >
-            Daftar Kemitraan
-            <ArrowRight size={14} />
-          </a>
           <a
             href={WA_LINK}
             target="_blank"

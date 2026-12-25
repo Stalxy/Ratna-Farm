@@ -27,7 +27,6 @@ export const daftarProduk = [
     deskripsi:
       'Ikan nila segar utuh dipanen langsung dari kolam Bioflok. Daging tebal, kenyal, manis alami, dan bebas bau tanah.',
     highlight: ['Gratis Pembersihan: Sisik, Jeroan & Insang Dibuang Bersih'],
-    kuantitas: ['1 KG', '5 KG +', '10 KG', 'Grosir'],
     hargaLabel: 'Harga',
     harga: HARGA_NILA,
     satuan: '/ kg',

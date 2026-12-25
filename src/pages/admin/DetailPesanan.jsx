@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, MapPin, Phone, Clock, Info, CircleCheck, CircleX, FlaskConical } from 'lucide-react'
 import { useAdmin } from '../../context/AdminContext'
+import { isMarinasi } from '../../data/stok'
 import { ALUR_STATUS } from '../../utils/adapterPesanan'
 import { rupiah, tanggalPanjang, jamWib } from '../../utils/format'
 import {
@@ -32,7 +33,7 @@ export default function DetailPesanan() {
   const berikutnya = indeks >= 0 && indeks < ALUR_STATUS.length - 1 ? ALUR_STATUS[indeks + 1] : null
   const bisaBatal = ['BARU', 'DIPROSES'].includes(p.status_pesanan)
   const subtotal = p.items.reduce((j, i) => j + i.subtotal, 0)
-  const adaSegar = p.items.some((i) => !i.slug.includes('marinasi'))
+  const adaSegar = p.items.some((i) => !i.slug.includes('marinasi') && !isMarinasi(i.slug))
 
   function ubah(statusBaru) {
     const hasil = ubahStatusPesanan(p.id_pesanan, statusBaru, catatan)

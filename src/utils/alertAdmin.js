@@ -21,7 +21,8 @@ export function teksAlert({ nama, whatsapp, pertanyaan }) {
   ].join('\n')
 }
 
-export function kirimAlertAdmin({ nama, whatsapp, pertanyaan, alasan }) {
+// percakapan: isi chat sampai alert dikirim, [{ pengirim, isi, waktu }], tampil di panel admin
+export function kirimAlertAdmin({ nama, whatsapp, pertanyaan, alasan, percakapan }) {
   const alert = {
     nama,
     whatsapp,
@@ -29,6 +30,7 @@ export function kirimAlertAdmin({ nama, whatsapp, pertanyaan, alasan }) {
     // 'minta' = pengunjung minta dihubungi, selain itu = pertanyaan tidak terjawab bot
     alasan: alasan === 'minta' ? 'MINTA_DIHUBUNGI' : 'TIDAK_TERJAWAB',
     waktu: new Date().toISOString(),
+    percakapan,
     teks: teksAlert({ nama, whatsapp, pertanyaan }),
   }
   let lama = []

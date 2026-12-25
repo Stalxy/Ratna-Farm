@@ -24,6 +24,7 @@ function jawaban(no) {
   switch (no) {
     case 1: {
       const daftar = daftarProduk
+        .filter((p) => !p.dihapus)
         .map((p) =>
           p.status === 'tersedia'
             ? `• ${p.nama}: ${rupiah(p.harga)} ${p.satuan}`
@@ -104,6 +105,31 @@ const kataDetailMitra = [
   'untung', 'bep', 'survei', 'survey', 'perjanjian', 'legal',
 ]
 
+const kataMenu = new Set(kataKunci.flatMap(([, kata]) => kata))
+
+// Mencari jawaban dari FAQ yang diatur admin (menu FAQ Chatbot), hanya yang aktif.
+// Yang dipilih: FAQ dengan kata kunci cocok paling banyak. Satu kata umum saja (mis. "harga")
+// belum cukup, karena sudah dijawab oleh menu.
+// wajib: bila diisi, FAQ harus punya salah satu kata ini sebagai kata kunci.
+function cariFaq(teks, faq, wajib = []) {
+  let terbaik = null
+  let skorTerbaik = 0
+  for (const f of faq) {
+    if (!f.aktif) continue
+    const kunci = f.kata_kunci.toLowerCase().split(',').map((k) => k.trim()).filter(Boolean)
+    const kena = kunci.filter((k) => cocok(teks, k))
+    if (wajib.length > 0 && !kena.some((k) => wajib.some((w) => k.includes(w)))) continue
+    const samaPersis = f.pertanyaan.toLowerCase().trim() === teks
+    const cukup = samaPersis || kena.length >= 2 || kena.some((k) => k.length >= 3 && !kataMenu.has(k))
+    const skor = samaPersis ? Infinity : kena.length
+    if (cukup && skor > skorTerbaik) {
+      terbaik = f
+      skorTerbaik = skor
+    }
+  }
+  return terbaik && { teks: terbaik.jawaban, topik: terbaik.pertanyaan, tindakLanjut: true }
+}
+
 // ---- Pesan-pesan alur "teruskan ke admin" ----
 export const pesanLagi = {
   teks: 'Silakan tulis pertanyaan Anda, atau pilih menu:',
@@ -148,15 +174,19 @@ export function pesanTerkirim({ nama, whatsapp, pertanyaan }) {
 // Menerima teks dari pengguna, mengembalikan isi pesan balasan bot.
 // { teruskan: 'tidak-terjawab' | 'minta' } berarti pertanyaan harus diteruskan ke admin.
 // Nanti, kalau bot dihubungkan ke backend, cukup fungsi ini yang diganti.
-export function balasBot(masukan) {
+export function balasBot(masukan, faq = []) {
   const teks = masukan.toLowerCase().trim()
 
   const angka = teks.match(/^([1-7])[.)]?$/)
   if (angka) return jawaban(Number(angka[1]))
 
-  // Pertanyaan detail seputar kemitraan -> admin
+  // Pertanyaan detail seputar kemitraan -> admin, kecuali ada FAQ yang membahasnya
   const soalMitra = ['mitra', 'kemitraan', 'grosir', 'resto', 'katering', 'agen'].some((k) => cocok(teks, k))
-  if (soalMitra && kataDetailMitra.some((k) => cocok(teks, k))) return { teruskan: 'tidak-terjawab' }
+  const detailMitra = soalMitra ? kataDetailMitra.filter((k) => cocok(teks, k)) : []
+
+  const dariFaq = cariFaq(teks, faq, detailMitra)
+  if (dariFaq) return dariFaq
+  if (detailMitra.length > 0) return { teruskan: 'tidak-terjawab' }
 
   for (const [no, kata] of kataKunci) {
     if (kata.some((k) => cocok(teks, k))) return jawaban(no)

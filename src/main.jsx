@@ -11,11 +11,16 @@ import { AdminProvider } from './context/AdminContext'
 import { pakaiApi, ambilDaftarProduk } from './utils/api'
 import { terapkanDataApi } from './data/produk'
 import { aturStok } from './data/stok'
+import { muatProdukAdmin } from './utils/sinkronAdmin'
 
 // Bila backend dipakai: ambil daftar produk & stok dulu, baru website ditampilkan.
+// Tanpa backend: pakai produk & stok yang diatur di panel admin (tersimpan di browser).
 // Kalau backend gagal dihubungi, website tetap jalan dengan data contoh.
 async function muatProduk() {
-  if (!pakaiApi) return
+  if (!pakaiApi) {
+    muatProdukAdmin()
+    return
+  }
   try {
     const daftar = await ambilDaftarProduk()
     terapkanDataApi(daftar)

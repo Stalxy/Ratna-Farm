@@ -39,11 +39,11 @@ function IdPesanan({ kode }) {
 }
 
 // Alur (sama untuk pelanggan login maupun tanpa login):
-// 1. Tampilkan kode QR QRIS. Pesanan belum disimpan.
-// 2. Lunas: onLunas menyimpan pesanan, ID pesanan ditampilkan.
-//    Gagal: tanpa ID, pelanggan bisa bayar ulang atau batalkan pesanan.
-// 3. Pop-up ditutup sebelum lunas (onTutup): pesanan batal, pembayaran harus diulang.
-export default function PembayaranQris({ kode, total, isPreorder, metodeTerima, onLunas, onPantau, onTutup, onBatal }) {
+// 1. Tampilkan kode QR QRIS. Pesanan sudah dicatat dengan status Belum Dibayar.
+// 2. Lunas: onLunas menyimpan status Terbayar, ID pesanan ditampilkan.
+//    Gagal: onGagal menyimpan status Gagal, tanpa ID, pelanggan bisa bayar ulang atau batalkan.
+// 3. Pop-up ditutup sebelum lunas (onTutup): pesanan tidak diproses, pembayaran harus diulang.
+export default function PembayaranQris({ kode, total, isPreorder, metodeTerima, onLunas, onGagal, onPantau, onTutup, onBatal }) {
   const [status, setStatus] = useState('menunggu') // 'menunggu' | 'berhasil' | 'gagal'
   const [estimasi, setEstimasi] = useState('')
 
@@ -57,6 +57,7 @@ export default function PembayaranQris({ kode, total, isPreorder, metodeTerima, 
 
   // SIMULASI notifikasi Midtrans: pembayaran ditolak atau kedaluwarsa
   function tolak() {
+    onGagal()
     setStatus('gagal')
   }
 
@@ -92,7 +93,7 @@ export default function PembayaranQris({ kode, total, isPreorder, metodeTerima, 
             <p className="mt-4 flex items-start gap-1.5 rounded-lg bg-zumthor px-3 py-2 font-inter text-[11px] leading-relaxed text-mako">
               <Info size={13} className="mt-0.5 shrink-0 text-pelorous" />
               Selesaikan pembayaran di sini. ID pesanan muncul setelah lunas. Jika pop-up ditutup
-              sebelum membayar, pesanan batal dan pembayaran harus diulang.
+              sebelum membayar, pesanan tidak diproses dan pembayaran harus diulang.
             </p>
           </div>
         )}
@@ -138,7 +139,7 @@ export default function PembayaranQris({ kode, total, isPreorder, metodeTerima, 
             </span>
             <h3 className="mt-4 font-jakarta text-xl font-extrabold text-zodiac">Pembayaran Gagal</h3>
             <p className="mt-1.5 font-inter text-[13px] leading-relaxed text-mako">
-              Pembayaran ditolak atau kedaluwarsa. Pesanan belum dibuat, silakan bayar ulang.
+              Pembayaran ditolak atau kedaluwarsa. Pesanan tidak diproses, silakan bayar ulang.
             </p>
 
             <button

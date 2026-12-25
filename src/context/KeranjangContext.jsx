@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { MIN_KG } from '../data/stok'
+import { cariProduk } from '../data/produk'
 import { bulat2 } from '../utils/format'
 import { useAuth } from './AuthContext'
 
@@ -13,7 +14,8 @@ const kunciUntuk = (email) => (email ? `${KUNCI}:${email}` : KUNCI)
 function bacaAwal(kunci) {
   try {
     const tersimpan = JSON.parse(localStorage.getItem(kunci))
-    return Array.isArray(tersimpan) ? tersimpan : []
+    // Produk yang sudah tidak ada sama sekali dibuang dari keranjang
+    return Array.isArray(tersimpan) ? tersimpan.filter((i) => cariProduk(i.slug)) : []
   } catch {
     return []
   }

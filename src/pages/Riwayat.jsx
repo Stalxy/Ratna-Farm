@@ -37,8 +37,9 @@ export default function Riwayat() {
 
   const aktif = milik.filter((p) => ['baru', 'proses', 'pengiriman'].includes(p.status)).length
   const selesai = hitung('selesai')
+  // Total pembelian hanya menghitung pesanan yang sudah dibayar
   const totalKg = milik
-    .filter((p) => p.status !== 'dibatalkan')
+    .filter((p) => p.statusBayar === 'terbayar' && p.status !== 'dibatalkan')
     .reduce((jumlah, p) => jumlah + p.items.reduce((k, i) => k + i.kg, 0), 0)
 
   const kata = q.trim().toLowerCase().replace('#', '')

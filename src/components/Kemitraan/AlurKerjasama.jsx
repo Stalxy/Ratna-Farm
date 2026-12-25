@@ -3,8 +3,8 @@ import { ListOrdered } from 'lucide-react'
 const langkah = [
   {
     no: '01',
-    title: 'Isi Formulir Aplikasi',
-    desc: 'Lengkapi data profil usaha, lokasi, dan program kemitraan yang diminati melalui formulir online di halaman ini.',
+    title: 'Hubungi Kami',
+    desc: 'Sampaikan kebutuhan usaha Anda lewat chatbot Tanya CS di website ini atau WhatsApp Ratna Farm.',
   },
   {
     no: '02',

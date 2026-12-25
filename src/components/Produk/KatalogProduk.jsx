@@ -15,15 +15,18 @@ export default function KatalogProduk() {
   const [kategori, setKategori] = useState('semua')
   const [urutan, setUrutan] = useState('rekomendasi')
 
+  // Produk yang dihapus admin tidak ditampilkan
+  const katalog = daftarProduk.filter((p) => !p.dihapus)
+
   const kategoriList = kategoriDasar.map((k) => ({
     ...k,
     jumlah:
       k.id === 'semua'
-        ? daftarProduk.length
-        : daftarProduk.filter((p) => p.kategori === k.id).length,
+        ? katalog.length
+        : katalog.filter((p) => p.kategori === k.id).length,
   }))
 
-  const tampil = daftarProduk
+  const tampil = katalog
     .filter((p) => kategori === 'semua' || p.kategori === kategori)
     .filter((p) => `${p.nama} ${p.deskripsi}`.toLowerCase().includes(search.toLowerCase()))
     .sort((a, b) => {

@@ -2,6 +2,9 @@ import { createContext, useContext, useEffect, useMemo } from 'react'
 import useLocalStorage from '../hooks/useLocalStorage'
 import { useAdminAuth } from './AdminAuthContext'
 import { usePesanan } from './PesananContext'
+import { pakaiApi } from '../utils/api'
+import { buatSlug, terapkanProdukAdmin } from '../utils/sinkronAdmin'
+import { dataSetelahLunas, estimasiAwal } from '../utils/preorder'
 import { adaptasiPesanan, ALUR_STATUS, tambahWaktu } from '../utils/adapterPesanan'
 import { produkAwal, pesananContohAdmin, alertAwal, faqAwal } from '../data/adminData'
 
@@ -37,7 +40,7 @@ function bacaAlertChatbot() {
       waktu_kirim: a.waktu,
       status: 'TERKIRIM',
       id_admin_penindak: null,
-      pesan: [{ pengirim: 'CALON_MITRA', isi: a.pertanyaan, waktu: a.waktu }],
+      pesan: a.percakapan ?? [{ pengirim: 'CALON_MITRA', isi: a.pertanyaan, waktu: a.waktu }],
     }))
   } catch {
     return []
@@ -52,6 +55,11 @@ export function AdminProvider({ children }) {
   const [perubahan, setPerubahan] = useLocalStorage(K + 'perubahan-pesanan', {})
   const [daftarAlert, setDaftarAlert] = useLocalStorage(K + 'alert', alertAwal)
   const [faq, setFaq] = useLocalStorage(K + 'faq', faqAwal)
+
+  // Perubahan produk & stok langsung berlaku di katalog pelanggan
+  useEffect(() => {
+    if (!pakaiApi) terapkanProdukAdmin(produk)
+  }, [produk])
 
   // Masukkan alert baru dari chatbot ke daftar alert admin (yang sudah ada tidak diulang)
   useEffect(() => {
@@ -142,11 +150,27 @@ export function AdminProvider({ children }) {
 
   // HANYA UNTUK SIMULASI. Di sistem asli status bayar diisi otomatis dari notifikasi Midtrans.
   function simulasiNotifikasiMidtrans(id, statusBayar) {
+    // Pesanan pelanggan: status bayar disimpan di satu tempat (PesananContext), supaya
+    // admin, Lacak, dan Riwayat selalu sama walau pelanggan membayar belakangan.
+    const pelanggan = pesananCheckout.find((p) => p.kode === id)
+    if (pelanggan) {
+      perbaruiPesanan(
+        id,
+        statusBayar === 'TERBAYAR'
+          ? dataSetelahLunas({ isPreorder: pelanggan.isPreorder === true, metodeTerima: pelanggan.metodeTerima })
+          : {
+              statusBayar: BAYAR_PELANGGAN[statusBayar],
+              lunasPada: null,
+              estimasiSiap: null,
+              estimasi: estimasiAwal(pelanggan.isPreorder === true),
+            },
+      )
+      return
+    }
     tumpuk(id, {
       status_bayar: statusBayar,
       waktu_bayar: statusBayar === 'TERBAYAR' ? new Date().toISOString() : null,
     })
-    teruskanKePelanggan(id, { statusBayar: BAYAR_PELANGGAN[statusBayar] })
   }
 
   // ===== PRODUK & STOK =====
@@ -170,7 +194,10 @@ export function AdminProvider({ children }) {
     if (bersih.id_produk) {
       setProduk((lama) => lama.map((p) => (p.id_produk === bersih.id_produk ? { ...p, ...bersih } : p)))
     } else {
-      setProduk((lama) => [...lama, { ...bersih, slug: '', id_produk: Math.max(0, ...lama.map((p) => p.id_produk)) + 1 }])
+      setProduk((lama) => {
+        const id = Math.max(0, ...lama.map((p) => p.id_produk)) + 1
+        return [...lama, { ...bersih, slug: buatSlug(bersih.nama, id), id_produk: id }]
+      })
     }
   }
 

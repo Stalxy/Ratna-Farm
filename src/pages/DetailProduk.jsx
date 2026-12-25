@@ -9,12 +9,12 @@ import PilihBerat from '../components/Produk/PilihBerat'
 import EstimasiTotal from '../components/Produk/EstimasiTotal'
 import PopupStok from '../components/Produk/PopupStok'
 
-// Bagian luar: mencari produk dari alamat. Kalau tidak ada (atau tidak punya
-// halaman Detail), kembali ke katalog.
+// Bagian luar: mencari produk dari alamat. Kalau tidak ada, sedang habis, atau tidak punya
+// halaman Detail, kembali ke katalog.
 export default function DetailProduk() {
   const { slug } = useParams()
   const produk = cariProduk(slug)
-  if (!produk?.detail) return <Navigate to="/produk" replace />
+  if (!produk?.detail || produk.dihapus || produk.status !== 'tersedia') return <Navigate to="/produk" replace />
   return <DetailIsi produk={produk} />
 }
 
@@ -36,7 +36,7 @@ function DetailIsi({ produk }) {
 
   // Sesuai diagram: sistem mengecek stok dulu. Berat dijumlahkan dengan isi keranjang,
   // dan stok ikan segar + marinasi dihitung bersama.
-  function masukkan(tujuan) {
+  function masukkan() {
     const hasil = cekStok([
       ...items.map(({ slug: s, kg: k }) => ({ slug: s, kg: k })),
       { slug, kg: kgTotal },
@@ -46,7 +46,7 @@ function DetailIsi({ produk }) {
       return
     }
     tambah({ id: slug, slug, varian: detail.varian, hargaPerKg: perKg, kg: kgTotal })
-    navigate(tujuan)
+    navigate('/keranjang')
   }
 
   return (
@@ -84,8 +84,7 @@ function DetailIsi({ produk }) {
               ringkasan={ringkasan}
               jumlah={jumlah}
               onJumlah={setJumlah}
-              onTambah={() => masukkan('/keranjang')}
-              onBeli={() => masukkan('/checkout')}
+              onTambah={masukkan}
             />
           </div>
         </div>

@@ -17,7 +17,9 @@ export default function PopupStok({ masalah, onTutup, tombol = 'Ubah Jumlah' }) 
           Stok ikan tidak mencukupi
         </h3>
         <p className="mt-2 font-inter text-[13px] leading-relaxed text-mako">
-          {habis ? (
+          {m.produkHabis ? (
+            `${m.produkHabis} sedang habis dan tidak dapat dipesan.`
+          ) : habis ? (
             'Stok ikan sedang habis.'
           ) : (
             <>
@@ -25,8 +27,14 @@ export default function PopupStok({ masalah, onTutup, tombol = 'Ubah Jumlah' }) 
               <span className="font-bold text-zodiac">{fmtKg(m.sisaKg)} kg</span> (total segar + marinasi).
             </>
           )}{' '}
-          Jumlah yang Anda pilih bersama isi keranjang adalah{' '}
-          <span className="font-bold text-zodiac">{fmtKg(m.diminta)} kg</span>. Silakan ubah jumlah.
+          {m.produkHabis ? (
+            'Silakan hapus dari keranjang.'
+          ) : (
+            <>
+              Jumlah yang Anda pilih bersama isi keranjang adalah{' '}
+              <span className="font-bold text-zodiac">{fmtKg(m.diminta)} kg</span>. Silakan ubah jumlah.
+            </>
+          )}
         </p>
         <button
           type="button"

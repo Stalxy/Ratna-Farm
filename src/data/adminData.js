@@ -196,7 +196,7 @@ export function faqAwal() {
       id_faq: 1,
       pertanyaan: 'Apa saja program kemitraan Ratna Farm?',
       kata_kunci: 'kemitraan, program, mitra',
-      jawaban: 'Ratna Farm menyediakan program Pasokan Resto Rutin dan Reseller Frozen. Isi formulir pengajuan di halaman Kemitraan untuk mendapatkan proposal resmi.',
+      jawaban: 'Ratna Farm menyediakan program Pasokan Resto Rutin dan Reseller Frozen. Hubungi kami lewat WhatsApp untuk mendapatkan proposal resmi.',
       aktif: true,
     },
     {

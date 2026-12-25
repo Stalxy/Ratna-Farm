@@ -7,8 +7,8 @@ import PopupStok from './PopupStok'
 
 const statusInfo = {
   tersedia: { label: 'Tersedia', warna: 'bg-chateau', tombol: null },
-  musiman: { label: 'Musiman / Habis', warna: 'bg-thunderbird', tombol: 'Stok Musiman Habis' },
-  restock: { label: 'Sedang Restocking', warna: 'bg-thunderbird', tombol: 'Stok Habis' },
+  musiman: { label: 'Habis', warna: 'bg-thunderbird', tombol: 'Stok Habis' },
+  restock: { label: 'Habis', warna: 'bg-thunderbird', tombol: 'Stok Habis' },
 }
 
 const tombolPesan =
@@ -17,12 +17,11 @@ const tombolPesan =
 export default function KartuProduk({ produk }) {
   const {
     slug, nama, image, status, label, meta, deskripsi,
-    highlight = [], kuantitas, hargaLabel, harga, satuan,
+    highlight = [], hargaLabel, harga, satuan,
   } = produk
 
   const tersedia = status === 'tersedia'
   const MetaIkon = meta.ikon
-  const [dipilih, setDipilih] = useState(kuantitas?.[0])
   const [masalahStok, setMasalahStok] = useState(null)
 
   // Produk marinasi yang tersedia ditandai "Pre-Order" (menggantikan lencana "Tersedia")
@@ -90,27 +89,6 @@ export default function KartuProduk({ produk }) {
                 {teks}
               </p>
             ))}
-          </div>
-        )}
-
-        {kuantitas && (
-          <div className="mt-3">
-            <p className="font-jakarta text-[9px] font-bold uppercase tracking-wide text-mako">
-              Pilih Kuantitas Cepat:
-            </p>
-            <div className="mt-1.5 grid grid-cols-4 gap-1.5">
-              {kuantitas.map((k) => (
-                <button
-                  key={k}
-                  onClick={() => setDipilih(k)}
-                  className={`rounded-md py-1.5 font-jakarta text-[10px] font-bold ${
-                    k === dipilih ? 'bg-zodiac text-white' : 'bg-zumthor text-zodiac'
-                  }`}
-                >
-                  {k}
-                </button>
-              ))}
-            </div>
           </div>
         )}
 

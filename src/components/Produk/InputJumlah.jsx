@@ -6,7 +6,7 @@ import { bulat2, fmtKg } from '../../utils/format'
 // nilai    : angka saat ini (disimpan oleh komponen induk)
 // onUbah   : dipanggil dengan angka baru
 // min, max : batas angka
-// langkah  : loncatan tombol - dan + (mis. 0.5)
+// langkah  : loncatan tombol - dan + (mis. 0.5). Angka yang diketik dibulatkan ke kelipatannya
 // desimal  : true = boleh mengetik angka desimal (mis. 2,5)
 // satuan   : teks setelah angka (mis. "KG")
 // kecil    : tampilan ringkas untuk dalam tabel
@@ -30,7 +30,8 @@ export default function InputJumlah({
     setTeks(fmtKg(nilai))
   }, [nilai])
 
-  const atur = (n) => onUbah(bulat2(Math.min(max, Math.max(min, n))))
+  const atur = (n) =>
+    onUbah(bulat2(Math.min(max, Math.max(min, Math.round(n / langkah) * langkah))))
 
   function ketik(e) {
     let t = e.target.value

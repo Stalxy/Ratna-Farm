@@ -53,6 +53,7 @@ function KartuProduk({ slug, image, bestSeller, preorder, title, desc, fitur }) 
   const navigate = useNavigate()
   const { items, tambah } = useKeranjang()
   const [masalahStok, setMasalahStok] = useState(null)
+  const tersedia = cariProduk(slug).status === 'tersedia'
 
   function beli() {
     const data = cariProduk(slug)
@@ -63,7 +64,7 @@ function KartuProduk({ slug, image, bestSeller, preorder, title, desc, fitur }) 
       return
     }
 
-    // Produk lain: cek stok (segar + marinasi dihitung bersama), lalu 1 KG ke keranjang dan checkout
+    // Produk lain: cek stok (segar + marinasi dihitung bersama), lalu 1 KG ke keranjang
     const hasil = cekStok([
       ...items.map(({ slug: s, kg }) => ({ slug: s, kg })),
       { slug, kg: 1 },
@@ -73,7 +74,7 @@ function KartuProduk({ slug, image, bestSeller, preorder, title, desc, fitur }) 
       return
     }
     tambah({ id: slug, slug, varian: data.varianKeranjang, hargaPerKg: data.harga, kg: 1 })
-    navigate('/checkout')
+    navigate('/keranjang')
   }
 
   return (
@@ -85,10 +86,10 @@ function KartuProduk({ slug, image, bestSeller, preorder, title, desc, fitur }) 
         <div className="absolute left-3 top-3 flex gap-1.5">
           <span
             className={`rounded-full px-3 py-1 font-jakarta text-xs font-extrabold text-white shadow-lg ring-2 ring-white ${
-              preorder ? 'bg-pelorous' : 'bg-chateau'
+              !tersedia ? 'bg-thunderbird' : preorder ? 'bg-pelorous' : 'bg-chateau'
             }`}
           >
-            {preorder ? 'Pre-Order' : 'Tersedia'}
+            {!tersedia ? 'Habis' : preorder ? 'Pre-Order' : 'Tersedia'}
           </span>
           {bestSeller && (
           <span className="rounded-full bg-zodiac px-3 py-1 font-jakarta text-xs font-extrabold text-white shadow-lg ring-2 ring-white">              Best Seller
@@ -114,10 +115,11 @@ function KartuProduk({ slug, image, bestSeller, preorder, title, desc, fitur }) 
           <button
             type="button"
             onClick={beli}
-            className="mx-auto mt-4 flex items-center gap-2 rounded-lg bg-zodiac px-6 py-2 font-jakarta text-xs font-bold text-white hover:brightness-125"
+            disabled={!tersedia}
+            className="mx-auto mt-4 flex items-center gap-2 rounded-lg bg-zodiac px-6 py-2 font-jakarta text-xs font-bold text-white hover:brightness-125 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <ShoppingBag size={14} />
-            Beli
+            {tersedia ? 'Beli' : 'Stok Habis'}
           </button>
         </div>
       </div>
@@ -155,7 +157,7 @@ export default function ProdukPilihan() {
         </div>
 
         <div className="mt-8 grid gap-6 md:grid-cols-3">
-          {produk.map((p) => (
+          {produk.filter((p) => !cariProduk(p.slug)?.dihapus).map((p) => (
             <KartuProduk key={p.slug} {...p} />
           ))}
         </div>

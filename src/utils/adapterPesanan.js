@@ -52,7 +52,9 @@ export function adaptasiPesanan(p) {
   const status_pesanan =
     { baru: 'BARU', proses: 'DIPROSES', diproses: 'DIPROSES', pengiriman: 'DIKIRIM_SIAP_DIAMBIL', selesai: 'SELESAI', dibatalkan: 'DIBATALKAN' }[p.status] ?? 'BARU'
   const is_preorder = p.isPreorder ?? p.items.some((i) => i.slug.includes('marinasi'))
-  const waktu_bayar = status_bayar === 'TERBAYAR' ? tambahWaktu(p.dibuat, { menit: 2 }) : null
+  // Waktu lunas asli. Data contoh tidak menyimpannya, jadi diperkirakan 2 menit setelah dibuat.
+  const waktu_bayar =
+    status_bayar === 'TERBAYAR' ? (p.lunasPada ?? tambahWaktu(p.dibuat, { menit: 2 })) : null
 
   return {
     id_pesanan: p.kode,

@@ -2,7 +2,6 @@ import KemitraanHero from '../components/Kemitraan/KemitraanHero'
 import StatsBar from '../components/Beranda/StatsBar'
 import Mitra from '../components/Kemitraan/Mitra'
 import AlurKerjasama from '../components/Kemitraan/AlurKerjasama'
-import FormPengajuan from '../components/Kemitraan/FormPengajuan'
 import FaqKemitraan from '../components/Kemitraan/FaqKemitraan'
 import CtaWhatsApp from '../components/Kemitraan/CtaWhatsApp'
 
@@ -22,7 +21,6 @@ export default function Kemitraan() {
         <Mitra />
         <AlurKerjasama />
       </div>
-      <FormPengajuan />
       <FaqKemitraan />
       <CtaWhatsApp />
     </>

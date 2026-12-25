@@ -1,4 +1,4 @@
-import { Handshake, MessageCircle, ArrowUp } from 'lucide-react'
+import { Handshake, MessageCircle } from 'lucide-react'
 
 export default function CtaWhatsApp() {
   return (
@@ -24,13 +24,6 @@ export default function CtaWhatsApp() {
           >
             <MessageCircle size={15} />
             Hubungi Kami via WhatsApp
-          </a>
-          <a
-            href="#formulir"
-            className="flex items-center gap-2 rounded-lg bg-white/15 px-5 py-2.5 font-jakarta text-xs font-semibold text-white hover:bg-white/25"
-          >
-            Isi Formulir Kemitraan
-            <ArrowUp size={14} />
           </a>
         </div>
       </div>
