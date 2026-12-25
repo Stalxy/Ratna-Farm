@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { LocateFixed, MapPin, Info, RefreshCw } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { LocateFixed, MapPin, Info, RefreshCw, Search } from 'lucide-react'
 import KartuLangkah from './KartuLangkah'
 import Field, { inputClass } from './Field'
 import Modal from './Modal'
@@ -15,8 +15,7 @@ export default function FormAlamat({ alamat, onChange, onIsi, titik, onTitik, ja
   // Nilai kota dan kode pos yang terakhir diisi otomatis (supaya isian manual pelanggan tidak ditimpa)
   const otomatis = useRef({ kota: '', kodePos: '' })
   const terbaru = useRef({})
-  const teksTerakhir = useRef('') // teks yang terakhir dicari, supaya tidak mencari ulang hal yang sama
-  const bacaBalik = useRef(null) // pembacaan alamat dari titik peta yang sedang berjalan
+  const bacaBalik = useRef(null) // pencarian atau pembacaan alamat yang sedang berjalan
 
   // Titik di luar Jabodetabek ditolak dengan pop-up. Mengembalikan true bila titik diterima.
   function pilih(t) {
@@ -43,9 +42,7 @@ export default function FormAlamat({ alamat, onChange, onIsi, titik, onTitik, ja
         setCari({ status: 'manual', nama: '' })
         return
       }
-      // Dicatat supaya tidak dicari ulang (penanda tidak pindah dari titik pilihan)
       otomatis.current = { kota: hasil.kota, kodePos: hasil.kodePos }
-      teksTerakhir.current = hasil.alamat.trim()
       onIsi({ alamat: hasil.alamat, kota: hasil.kota, kodePos: hasil.kodePos })
       setCari({ status: 'terisi', nama: '' })
     } catch (err) {
@@ -56,67 +53,62 @@ export default function FormAlamat({ alamat, onChange, onIsi, titik, onTitik, ja
   // Selalu simpan versi terbaru supaya pencarian di bawah tidak memakai data lama
   terbaru.current = { pilih, onIsi, alamat }
 
-  // Pelanggan mengetik alamat -> setelah jeda sebentar, lokasi dicari otomatis
-  // dan penanda langsung muncul di peta. Kota dan kode pos ikut terisi.
-    useEffect(() => {
+  // Tombol "Cari Alamat": lokasi dicari sekali, lalu penanda muncul di peta.
+  // Kota dan kode pos ikut terisi.
+  async function cariLokasi() {
     const jalan = alamat.alamat.trim()
     const kota = alamat.kota.trim()
+    if (jalan.length < 5) {
+      setCari({ status: 'pendek', nama: '' })
+      return
+    }
     const kotaManual = kota && kota !== otomatis.current.kota ? kota : ''
     const teks =
       kotaManual && !jalan.toLowerCase().includes(kotaManual.toLowerCase())
         ? `${jalan}, ${kotaManual}`
         : jalan
-    if (jalan.length < 5) {
-      teksTerakhir.current = ''
-      setCari({ status: 'diam', nama: '' })
-      return
-    }
-    if (teks === teksTerakhir.current) return
 
+    bacaBalik.current?.abort()
     const kontrol = new AbortController()
-    let selesai = false
-    const timer = setTimeout(async () => {
-      teksTerakhir.current = teks
-      setCari({ status: 'mencari', nama: '' })
-      try {
-        const hasil = await cariAlamat(teks, kontrol.signal)
-        selesai = true
-        if (!hasil) {
-          setCari({ status: 'tidak', nama: '' })
-          return
-        }
-
-        const diterima = terbaru.current.pilih({ lat: hasil.lat, lng: hasil.lng })
-        setCari({
-          status: !diterima ? 'luar' : hasil.perkiraan ? 'perkiraan' : 'ketemu',
-          nama: hasil.nama,
-        })
-
-        const sekarang = terbaru.current.alamat
-        const data = {}
-        if (hasil.kota && (!sekarang.kota || sekarang.kota === otomatis.current.kota)) {
-          data.kota = hasil.kota
-          otomatis.current.kota = hasil.kota
-        }
-        if (hasil.kodePos && (!sekarang.kodePos || sekarang.kodePos === otomatis.current.kodePos)) {
-          data.kodePos = hasil.kodePos
-          otomatis.current.kodePos = hasil.kodePos
-        }
-        if (Object.keys(data).length > 0) terbaru.current.onIsi(data)
-      } catch (err) {
-        if (err.name === 'AbortError') return
-        selesai = true
-        teksTerakhir.current = ''
-        setCari({ status: 'gagal', nama: '' })
+    bacaBalik.current = kontrol
+    setCari({ status: 'mencari', nama: '' })
+    try {
+      const hasil = await cariAlamat(teks, kontrol.signal)
+      if (!hasil) {
+        onTitik(null) // titik lama bukan milik alamat ini
+        setCari({ status: 'tidak', nama: '' })
+        return
       }
-    }, 900)
 
-    return () => {
-      clearTimeout(timer)
-      kontrol.abort()
-      if (!selesai && teksTerakhir.current === teks) teksTerakhir.current = ''
+      const diterima = terbaru.current.pilih({ lat: hasil.lat, lng: hasil.lng })
+      if (!diterima) onTitik(null)
+      setCari({
+        status: !diterima ? 'luar' : hasil.perkiraan ? 'perkiraan' : 'ketemu',
+        nama: hasil.nama,
+        teks: jalan,
+      })
+
+      const sekarang = terbaru.current.alamat
+      const data = {}
+      if (hasil.kota && (!sekarang.kota || sekarang.kota === otomatis.current.kota)) {
+        data.kota = hasil.kota
+        otomatis.current.kota = hasil.kota
+      }
+      if (hasil.kodePos && (!sekarang.kodePos || sekarang.kodePos === otomatis.current.kodePos)) {
+        data.kodePos = hasil.kodePos
+        otomatis.current.kodePos = hasil.kodePos
+      }
+      if (Object.keys(data).length > 0) terbaru.current.onIsi(data)
+    } catch (err) {
+      if (err.name === 'AbortError') return
+      onTitik(null)
+      setCari({ status: 'gagal', nama: '' })
     }
-  }, [alamat.alamat, alamat.kota])
+  }
+
+  // Alamat diubah setelah dicari -> ingatkan pelanggan untuk menekan tombol lagi
+  const alamatBerubah =
+    (cari.status === 'ketemu' || cari.status === 'perkiraan') && cari.teks !== alamat.alamat.trim()
 
   function lokasiSaya() {
     if (!navigator.geolocation) {
@@ -130,6 +122,7 @@ export default function FormAlamat({ alamat, onChange, onIsi, titik, onTitik, ja
   }
 
   const pesanCari = {
+    pendek: 'Tulis alamat lebih lengkap dulu, lalu tekan Cari Alamat.',
     mencari: 'Mencari lokasi alamat Anda di peta...',
     ketemu: 'Lokasi ditemukan dan sudah ditandai di peta. Bila kurang tepat, klik peta untuk memindahkan penanda.',
     perkiraan: 'Nama jalan tidak ditemukan persis, penanda dipasang di area terdekat. Klik peta untuk memindahkan ke titik yang tepat.',    
@@ -155,6 +148,21 @@ export default function FormAlamat({ alamat, onChange, onIsi, titik, onTitik, ja
             className={`${inputClass} resize-none`}
           />
         </Field>
+
+        <button
+          type="button"
+          onClick={cariLokasi}
+          disabled={cari.status === 'mencari'}
+          className="flex w-full items-center justify-center gap-2 rounded-lg bg-zodiac px-4 py-2.5 font-jakarta text-xs font-bold text-white hover:brightness-125 disabled:opacity-60 sm:w-auto"
+        >
+          <Search size={14} />
+          {cari.status === 'mencari' ? 'Mencari...' : 'Cari Alamat'}
+        </button>
+        {alamatBerubah && (
+          <p className="font-inter text-[11px] text-thunderbird">
+            Alamat sudah diubah. Tekan Cari Alamat lagi supaya titik di peta ikut diperbarui.
+          </p>
+        )}
 
         <div className="grid gap-4 sm:grid-cols-[1fr_140px]">
           <Field label="Kota / Kabupaten *">
@@ -200,7 +208,7 @@ export default function FormAlamat({ alamat, onChange, onIsi, titik, onTitik, ja
             <PetaLokasi titik={titik} onPilih={pilihManual} />
           </div>
           <p className="mt-1 text-right font-inter text-[9px] text-mako/70">
-            Peta © OpenStreetMap contributors
+            Pencarian alamat © OpenStreetMap contributors
           </p>
 
           {pesanCari && (
@@ -234,8 +242,8 @@ export default function FormAlamat({ alamat, onChange, onIsi, titik, onTitik, ja
             {titik
               ? `Jarak dari Ratna Farm sekitar ${fmtKm(jarakKm)} km.`
               : titikWajib
-                ? 'Titik lokasi wajib ada. Tulis alamat di atas atau klik peta untuk menandai tujuan pengantaran.'
-                : 'Tulis alamat di atas, titik akan ditandai otomatis. Anda juga bisa klik peta langsung.'}
+                ? 'Titik lokasi wajib ada. Tulis alamat lalu tekan Cari Alamat, atau klik peta untuk menandai tujuan pengantaran.'
+                : 'Tulis alamat di atas lalu tekan Cari Alamat. Anda juga bisa klik peta langsung.'}
           </p>
           {lokasiGagal && (
             <p className="mt-1 font-inter text-[11px] text-thunderbird">
